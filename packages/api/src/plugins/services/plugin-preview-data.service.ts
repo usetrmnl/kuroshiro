@@ -1,5 +1,6 @@
 import type { PreviewData } from 'kuroshiro-shared'
 import type { PreviewDataDto } from '../dto/preview-data.dto.js'
+import type { PluginRenderContext } from './plugin-template-context.service.js'
 import { HttpStatus, Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { isUUID } from 'class-validator'
@@ -31,9 +32,15 @@ export class PluginPreviewDataService {
     private readonly deviceModels: DeviceModelsService,
   ) {}
 
-  async previewData(pluginId: string, { deviceId, name, dataSources, fieldValues }: PreviewDataDto): Promise<PreviewData> {
+  async previewData(pluginId: string, input: PreviewDataDto): Promise<PreviewData> {
+    const { plugin, device, rendering } = await this.renderingOf(pluginId, input)
+    return toPreviewData(plugin, device ? { ...rendering, context: await withTrmnlDevice(rendering.context, device, this.deviceModels) } : rendering, new Date())
+  }
+
+  /** The stored Plugin, the Device named (if any) and the context a render of the Plugin with the draft laid over it reads. */
+  async renderingOf(pluginId: string, { deviceId, name, dataSources, fieldValues }: Omit<PreviewDataDto, 'deviceId'> & { deviceId?: string | null }): Promise<{ plugin: Plugin, device: Device | null, rendering: PluginRenderContext }> {
     const plugin = isUUID(pluginId)
-      ? await this.pluginRepository.findOne({ where: { id: pluginId }, relations: { dataSources: true, fields: true }, order: { dataSources: { order: 'ASC' } } })
+      ? await this.pluginRepository.findOne({ where: { id: pluginId }, relations: { dataSources: true, fields: true, templates: true }, order: { dataSources: { order: 'ASC' } } })
       : null
     if (!plugin)
       throw new ApiException(HttpStatus.NOT_FOUND, 'plugin-not-found', 'Plugin not found', { id: pluginId })
@@ -41,8 +48,7 @@ export class PluginPreviewDataService {
     const device = deviceId ? await this.deviceOf(deviceId) : null
     const sensors = device ? await this.deviceSensors.findForDevice(device.id) : []
     const rendering = await this.templateContext.contextFor(plugin, sensors, { name, dataSources, fieldValues }, { hideSecretsOf: plugin.fields })
-
-    return toPreviewData(plugin, device ? { ...rendering, context: await withTrmnlDevice(rendering.context, device, this.deviceModels) } : rendering, new Date())
+    return { plugin, device, rendering }
   }
 
   private async deviceOf(deviceId: string): Promise<Device> {

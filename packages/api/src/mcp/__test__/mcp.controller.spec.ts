@@ -1,9 +1,11 @@
 import type { HttpTestApp } from '../../test/httpApp.js'
+import { Buffer } from 'node:buffer'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { CONFIGURATION_REDACTION_SENTINEL as SENTINEL } from 'kuroshiro-shared'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PluginsService } from '../../plugins/plugins.service.js'
+import { PluginDraftRenderService } from '../../plugins/services/plugin-draft-render.service.js'
 import { PluginPreviewDataService } from '../../plugins/services/plugin-preview-data.service.js'
 import { PluginReadsService } from '../../plugins/services/plugin-reads.service.js'
 import { InstanceSettingsService } from '../../settings/instance-settings.service.js'
@@ -35,6 +37,7 @@ describe('the MCP Server', () => {
   }
   const reads = { list: vi.fn(), detail: vi.fn() }
   const preview = { previewData: vi.fn() }
+  const draftRender = { render: vi.fn() }
   let open: HttpTestApp
   let locked: HttpTestApp
 
@@ -46,6 +49,7 @@ describe('the MCP Server', () => {
       { provide: PluginsService, useValue: plugins },
       { provide: PluginReadsService, useValue: reads },
       { provide: PluginPreviewDataService, useValue: preview },
+      { provide: PluginDraftRenderService, useValue: draftRender },
     ],
   })
 
@@ -79,10 +83,10 @@ describe('the MCP Server', () => {
     expect(response.status).toBe(404)
   })
 
-  it('lists the five tools when it is on', async () => {
+  it('lists the six tools when it is on', async () => {
     const client = await connect(open)
     const { tools } = await client.listTools()
-    expect(tools.map(tool => tool.name).sort()).toEqual(['create-plugin', 'get-plugin', 'list-plugins', 'preview-plugin-data', 'update-plugin'])
+    expect(tools.map(tool => tool.name).sort()).toEqual(['create-plugin', 'get-plugin', 'list-plugins', 'preview-plugin-data', 'render-plugin', 'update-plugin'])
     expect(tools.find(tool => tool.name === 'update-plugin')!.description).toMatch(/WHOLE set.*DELETED/)
     expect(client.getInstructions()).toMatch(/half_horizontal/)
     await client.close()
@@ -97,7 +101,7 @@ describe('the MCP Server', () => {
     expect(response.status).toBe(401)
 
     const client = await connect(locked, { Authorization: `Bearer ${PASSWORD}` })
-    expect((await client.listTools()).tools).toHaveLength(5)
+    expect((await client.listTools()).tools).toHaveLength(6)
     await client.close()
   })
 
@@ -176,6 +180,43 @@ describe('the MCP Server', () => {
 
     expect(preview.previewData.mock.calls[0]).toMatchObject([PLUGIN_ID, { deviceId: null }])
     expect(preview.previewData.mock.calls[1]![1].dataSources[0].headers).toEqual({ Authorization: 'Bearer secret-token' })
+    await client.close()
+  })
+
+  it('answers a Template that fails as the Liquid error text', async () => {
+    draftRender.render.mockResolvedValue({ kind: 'error', problem: { message: 'unexpected token', line: 3 } })
+    const client = await connect(open)
+    const result = await client.callTool({ name: 'render-plugin', arguments: { id: PLUGIN_ID, templates: [{ size: 'full', liquidMarkup: '{% if %}' }] } })
+
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toBe('unexpected token (line 3)')
+    expect(plugins.update).not.toHaveBeenCalled()
+    expect(draftRender.render.mock.calls[0]![1]).toMatchObject({ size: 'full', templates: [{ size: 'full', liquidMarkup: '{% if %}' }] })
+    await client.close()
+  })
+
+  it('answers a render as a PNG, for the named Device and Template size', async () => {
+    draftRender.render.mockResolvedValue({ kind: 'image', png: Buffer.from('png-bytes') })
+    const device = '0f7c2b1e-6d0c-4b52-8e0b-1f6a0d3c9a33'
+    const client = await connect(open)
+    const result = await client.callTool({ name: 'render-plugin', arguments: { id: PLUGIN_ID, size: 'quadrant', deviceId: device } })
+
+    expect(result.content).toEqual([{ type: 'image', data: Buffer.from('png-bytes').toString('base64'), mimeType: 'image/png' }])
+    expect(draftRender.render.mock.calls[0]).toMatchObject([PLUGIN_ID, { size: 'quadrant', deviceId: device }])
+    await client.close()
+  })
+
+  it('renders a draft with the stored header and Field Value behind each sentinel, and saves nothing', async () => {
+    draftRender.render.mockResolvedValue({ kind: 'image', png: Buffer.from('x') })
+    const client = await connect(open)
+    await client.callTool({ name: 'render-plugin', arguments: { id: PLUGIN_ID, dataSources: [{ id: DATA_SOURCE_ID, name: 'weather', mode: 'fetch', url: 'https://example.com', headers: { Authorization: SENTINEL } }], fieldValues: { api_key: SENTINEL, city: 'Oslo' } } })
+
+    const [, input] = draftRender.render.mock.calls[0]!
+    expect(input.dataSources[0].headers).toEqual({ Authorization: 'Bearer secret-token' })
+    expect(input.fieldValues).toEqual({ city: 'Oslo' })
+    expect(input.size).toBe('full')
+    expect(plugins.update).not.toHaveBeenCalled()
+    expect(plugins.build).not.toHaveBeenCalled()
     await client.close()
   })
 })

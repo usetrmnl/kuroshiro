@@ -55,7 +55,8 @@ export class DevicePreviewService {
     }
   }
 
-  private async renderTo(target: DeviceRenderTarget, html: string, frameworkVersion: string, dither: boolean, modifiers: ScreenModifiers): Promise<DevicePreviewResult> {
+  /** Draws `html` as the target would show it, to a temp file that is always removed. */
+  async renderTo(target: DeviceRenderTarget, html: string, frameworkVersion: string, dither: boolean, modifiers: ScreenModifiers): Promise<DevicePreviewResult> {
     const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'kuroshiro-device-preview-'))
     const outputPath = path.join(tmpDir, 'preview.png')
     try {

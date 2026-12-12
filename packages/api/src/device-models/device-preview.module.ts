@@ -9,5 +9,6 @@ import { DevicePreviewService } from './device-preview.service.js'
   imports: [DeviceModelsModule, TypeOrmModule.forFeature([Plugin])],
   controllers: [DevicePreviewController],
   providers: [DevicePreviewService],
+  exports: [DevicePreviewService],
 })
 export class DevicePreviewModule {}

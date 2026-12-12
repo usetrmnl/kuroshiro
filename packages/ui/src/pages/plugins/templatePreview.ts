@@ -1,5 +1,5 @@
 import type { PreviewData, ScreenModifiers, ScreenShellTarget, TemplateProblem, TemplateSize } from 'kuroshiro-shared'
-import { checkTemplate, effectiveFrameworkVersion, MASHUP_LAYOUTS, renderLiquid, templateProblemOf, TRMNL_FRAMEWORK_VERSION, viewFull, wrapInScreenShell } from 'kuroshiro-shared'
+import { checkTemplate, effectiveFrameworkVersion, renderLiquid, templateBody, templateProblemOf, TRMNL_FRAMEWORK_VERSION, wrapInScreenShell } from 'kuroshiro-shared'
 
 /**
  * The browser's render of a Template, and the one module of the admin UI that holds the Liquid engine: the Template
@@ -27,27 +27,13 @@ export type PreviewOutcome
     /** `stopsSave`: the Template does not parse. One that parses and fails against this data may render with the next. */
     | { problem: TemplateProblem, stopsSave: boolean }
 
-/** The Mashup a slot size is drawn in: the layout made of that size alone, the Template in its first slot. */
-function layoutOf(size: Exclude<TemplateSize, 'full'>) {
-  return MASHUP_LAYOUTS.find(layout => layout.slots.every(slot => slot.size === size))!
-}
-
-/** The body the server puts in the screen shell: the full view, or the Mashup with the Template in its own slot and the others empty. */
-function bodyOf(size: TemplateSize, html: string) {
-  if (size === 'full')
-    return viewFull(html)
-  const { id, slots } = layoutOf(size)
-  const views = slots.map((slot, index) => `<div class="view view--${slot.size}">${index === 0 ? html : ''}</div>`)
-  return `<div class="mashup mashup--${id}">${views.join('')}</div>`
-}
-
 /** The document the plate draws for a Template, or why there is none. */
 export async function previewOf({ markup, size, context, target, frameworkVersion, timeZone, screenModifiers }: PreviewInput): Promise<PreviewOutcome> {
   const unparsed = checkTemplate(markup)
   if (unparsed)
     return { problem: unparsed, stopsSave: true }
   try {
-    const body = bodyOf(size, await renderLiquid(markup, context, { timeZone }))
+    const body = templateBody(size, await renderLiquid(markup, context, { timeZone }))
     return { document: wrapInScreenShell(target, body, size === 'full' ? effectiveFrameworkVersion(frameworkVersion) : TRMNL_FRAMEWORK_VERSION, size === 'full' ? screenModifiers : undefined), body }
   }
   catch (error) {
