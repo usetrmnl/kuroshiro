@@ -68,6 +68,7 @@ export default defineConfig({
     proxy: {
       '/api': API_ORIGIN,
       '/screens': API_ORIGIN,
+      '/mcp': API_ORIGIN,
     },
   },
 })

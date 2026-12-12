@@ -14,6 +14,7 @@ import { FIRMWARE_PATH, HOUSEKEEPING_PATH } from './instancePaths'
 import InstanceSection from './InstanceSection.vue'
 import InstanceSettingRow from './InstanceSettingRow.vue'
 import { batteryLowNote, deviceLogEntriesNote, fetchFailureStreakNote, offlineNote, reminderNote, resolvedAlertsNote } from './instanceSettingWording'
+import McpServerRow from './McpServerRow.vue'
 import { useOnlyDevice } from './onlyDevice'
 import TestNotificationRow from './TestNotificationRow.vue'
 
@@ -119,6 +120,10 @@ const SKELETON_ROW_WIDTHS = ['30%', '26%', '34%', '22%']
           <p class="under-section">
             Retention runs every day at 04:00, server time. A change applies at the next run.
           </p>
+        </InstanceSection>
+
+        <InstanceSection id="mcp-server" title="MCP Server">
+          <McpServerRow :setting="data.settings.mcpEnabled" :server-url="data.facts.serverUrl" :admin-password-set="data.facts.adminPasswordSet" />
         </InstanceSection>
 
         <InstanceSection id="fixed" title="Set where Kuroshiro is started">

@@ -1,8 +1,9 @@
-import type { DeviceSummary, InstanceFacts, InstanceSettingsResponse, SettingKey } from 'kuroshiro-shared'
+import type { DeviceSummary, InstanceFacts } from 'kuroshiro-shared'
+import type { Screen } from '@/pages/devices/__test__/deviceSettingsHarness'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { held } from '@/pages/devices/__test__/deviceSettingsHarness'
+import { held, words } from '@/pages/devices/__test__/deviceSettingsHarness'
 import { expectAccessible } from '@/testing/a11y'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { fakeShellReads, mountApp } from '@/testing/app'
@@ -11,40 +12,10 @@ import { buildDeviceDetail, buildDeviceSummary } from '@/testing/fixtures/device
 import { buildInstanceFacts, buildInstanceSettings } from '@/testing/fixtures/instance'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { elementsInSealColour } from '@/testing/sealColour'
-
-type Screen = Awaited<ReturnType<typeof mountApp>>
-type SettingsPatch = Partial<Record<SettingKey, number | null>>
+import { fakeSettings, readRowIn } from './instanceSettingsHarness'
 
 const KITCHEN = buildDeviceSummary({ id: 'kitchen', name: 'Kitchen' })
 const HALLWAY = buildDeviceSummary({ id: 'hallway', name: 'Hallway' })
-
-const words = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
-
-/**
- * Answers the Instance Settings and takes their changes as the server does: a number overrides, `null` falls back.
- * The changes are answered in the order they came, the first once `holdingFirst` settles.
- */
-function fakeSettings(initial: InstanceSettingsResponse = buildInstanceSettings(), holdingFirst?: Promise<void>) {
-  let settings = initial
-  const patches: SettingsPatch[] = []
-  let answering = holdingFirst ?? Promise.resolve()
-  api.use(
-    http.get(apiUrl('settings'), () => HttpResponse.json(settings)),
-    http.patch(apiUrl('settings'), async ({ request }) => {
-      const patch = await request.json() as SettingsPatch
-      patches.push(patch)
-      const changed = (Object.entries(patch) as [SettingKey, number | null][])
-        .map(([key, override]) => [key, { ...settings[key], override, value: override ?? settings[key].fallbackValue }])
-      settings = { ...settings, ...Object.fromEntries(changed) }
-      const answer = settings
-      const turn = answering
-      answering = turn.then(() => {})
-      await turn
-      return HttpResponse.json(answer)
-    }),
-  )
-  return patches
-}
 
 interface Mounted {
   instance?: InstanceFacts
@@ -62,9 +33,7 @@ async function mountSettings({ instance, devices = [KITCHEN], at = '/instance/se
 
 const WITH_NOTIFICATIONS = buildInstanceFacts({ notifications: { configured: true, appriseUrl: 'http://apprise:8000' } })
 
-function readRowOf(screen: Screen, label: string) {
-  return [...screen.getByRole('main').element().querySelectorAll('.read-row')].find(row => words(row.querySelector('.label')) === label)
-}
+const readRowOf = (screen: Screen, label: string) => readRowIn(screen.getByRole('main').element(), label)
 function readRowSays(screen: Screen, label: string) {
   const row = readRowOf(screen, label)
   return { shown: words(row?.querySelector('.shown')), side: words(row?.querySelector('.side')), note: words(row?.querySelector('.note')) }
@@ -448,7 +417,7 @@ describe('instance Settings', () => {
 
       expect(words(lastLine)).toBe('Firmware Auto-Update is an Instance Setting too. It is switched on the Firmware page.')
       expect(lastLine?.querySelector('a')?.getAttribute('href')).toBe('/instance/firmware')
-      expect(screen.getByRole('main').getByRole('switch').elements()).toEqual([])
+      expect(screen.getByRole('main').getByRole('switch', { name: 'Firmware Auto-Update' }).elements()).toEqual([])
     })
   })
 
@@ -460,7 +429,7 @@ describe('instance Settings', () => {
       await expect.element(screen.getByText('Values for this whole Instance. Changes save as you make them.')).toBeVisible()
     })
 
-    it.for(['alert-rules', 'notifications', 'retention', 'fixed'])('has a section that answers to #%s', async (fragment) => {
+    it.for(['alert-rules', 'notifications', 'retention', 'mcp-server', 'fixed'])('has a section that answers to #%s', async (fragment) => {
       fakeSettings()
       await mountSettings({ at: `/instance/settings#${fragment}` })
 

@@ -42,6 +42,7 @@ export default defineConfig({
             { text: 'Devices', link: '/tour/devices' },
             { text: 'Screens', link: '/tour/screens' },
             { text: 'Plugins', link: '/tour/plugins' },
+            { text: 'MCP Server', link: '/tour/mcp-server' },
             { text: 'Alerts', link: '/tour/alerts' },
             { text: 'Firmware & Device Models', link: '/tour/firmware' },
             { text: 'Prometheus Metrics', link: '/tour/metrics' },

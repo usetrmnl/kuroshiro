@@ -74,6 +74,7 @@ volumes:
 - **Device Groups.** Put Devices of any model in a named Group that owns one set of Screens and Schedules; each member shows them rendered for its own panel, at its own pace.
 - **Devices.** Auto-provisioning, battery, Wi-Fi, firmware version, Qwiic sensor readings, logs, Sleep Mode, Special Functions, and a Device Simulator to poll as any Device without hardware.
 - **Alerts and metrics.** A sweep watches for low battery, offline Devices and failing fetches and notifies through an [Apprise](https://github.com/caronc/apprise-api) sidecar. `/metrics` serves Prometheus gauges.
+- **MCP Server.** Switch it on and a coding agent or desktop assistant you already run (Claude Code, Cursor) lists, reads, creates and changes your Plugins over the Model Context Protocol. Kuroshiro talks to no language model itself and never shows the client a stored secret.
 - **Mirroring.** Show what the official TRMNL cloud would show, on a Device Kuroshiro manages.
 
 ## Status
@@ -274,7 +275,7 @@ An entry that is not a host name, an address or a CIDR range is ignored with a l
 
 Set `KUROSHIRO_ADMIN_PASSWORD` to make the admin UI and API ask for a password (scripts send `Authorization: Bearer <password>`); Devices, Webhook senders and scrapers never sign in. Unset, the admin UI is open.
 
-Set `KUROSHIRO_MCP_ENABLED=true` (or turn the Instance Setting on through `PATCH /api/settings`, which wins over it) to start the MCP Server at `/mcp`: stateless HTTP for an AI client you run yourself, with tools to list, read, create and update Plugins and to preview the data a Template reads. It sits behind the admin password like the rest of the admin API, never shows a stored secret, and is off by default. See [ADR-0080](docs/adr/0080-an-mcp-server-inside-the-admin-api-lets-an-ai-client-work-on-plugins.md).
+Set `KUROSHIRO_MCP_ENABLED=true`, or turn the switch on under Instance Settings (which wins over it), to start the [MCP Server](#mcp-server) at `/mcp`. It is off by default.
 
 Set `KUROSHIRO_DEMO_MODE=true` in your `.env` to start with a furnished instance instead of an empty one — Kuroshiro seeds a showcase Device, Plugins and Screens the first time it boots against an empty database.
 
@@ -334,6 +335,41 @@ Plugins pull outside data into a [Liquid](https://shopify.github.io/liquid/)-ren
 - **Webhook**: an external system `POST`s JSON to the Plugin's own token-secured URL, and Kuroshiro renders on arrival. Choose how each POST combines with what's already stored—replace outright (`standard`), recursively merge objects (`deep_merge`), or append to an array up to a configurable limit (`stream`).
 
 Don't want to build a Plugin from scratch? Search [trmnl.com](https://trmnl.com/recipes)'s Recipes by name, category and install count in the Recipe Gallery without leaving Kuroshiro, or paste a Recipe's id or URL, and Kuroshiro imports it as a ready-to-use Poll Plugin. For OG devices with a Qwiic sensor add-on attached, CO₂, humidity, pressure and temperature readings are parsed straight off the device's poll and exposed to every template as `sensors.*`—no extra setup required.
+
+---
+
+## MCP Server
+
+An AI client you run yourself can work on your Plugins through the [Model Context Protocol](https://modelcontextprotocol.io/): write a Template, look at the data it reads, fix it. Kuroshiro only answers the client's calls; the client, its model and the bill for it are yours ([ADR-0080](docs/adr/0080-an-mcp-server-inside-the-admin-api-lets-an-ai-client-work-on-plugins.md)).
+
+1. **Turn it on** under Instance → Instance Settings → MCP Server, or set `KUROSHIRO_MCP_ENABLED=true`. It is off by default, and `/mcp` answers `404` while it is.
+2. **Copy the client configuration** the same row then shows into your client, for Claude Code a `.mcp.json` in your project:
+
+   ```json
+   {
+     "mcpServers": {
+       "kuroshiro": {
+         "type": "http",
+         "url": "http://kuroshiro.local:3000/mcp",
+         "headers": { "Authorization": "Bearer YOUR_ADMIN_PASSWORD" }
+       }
+     }
+   }
+   ```
+
+   The `headers` line is only there when `KUROSHIRO_ADMIN_PASSWORD` is set: the MCP Server is a route of the admin API and asks for the same password, so the client's configuration holds it. Without an admin password, anyone who can reach the server can connect.
+
+| Tool | What it does |
+|---|---|
+| `list-plugins` | Lists every Plugin with its kind and the Devices it is assigned to |
+| `get-plugin` | Reads one Plugin whole: Templates, Data Sources, Plugin Fields, Field Values and settings |
+| `create-plugin` | Creates a Poll or Webhook Plugin, assigned to no Device |
+| `update-plugin` | Changes a Plugin. Each list sent is the whole set, so a Data Source left out is deleted |
+| `preview-plugin-data` | Shows what a Template can read, for the stored Plugin or a draft, and stores nothing |
+| `render-plugin` | Renders a Plugin, or a draft of it, to the image a Device would receive: its Device Model's size, dithered and in its Palette. Answers the Liquid error when a Template fails, and stores nothing |
+
+- **Secrets stay on the server.** Data Source header values, password Field Values and the Webhook Token come back as `__KUROSHIRO_REDACTED__`, and that value written back keeps the stored one. Copy a Webhook URL from the Plugin's page.
+- **Only Plugins.** No tool deletes a Plugin or touches Screens, Plugin Assignments or Devices. A saved change does reach the Devices a Plugin is assigned to at their next render.
 
 ---
 
