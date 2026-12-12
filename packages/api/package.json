@@ -24,6 +24,7 @@
     "render:static-fallback-screens": "tsup scripts/render_static_fallback_screens.ts --no-config --format esm --target es2022 --out-dir dist/scripts && node dist/scripts/render_static_fallback_screens.js"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "catalog:",
     "@nestjs/common": "catalog:",
     "@nestjs/config": "catalog:",
     "@nestjs/core": "catalog:",
@@ -50,7 +51,8 @@
     "typeorm": "catalog:",
     "undici": "catalog:",
     "uqr": "catalog:",
-    "vm2": "catalog:"
+    "vm2": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:",

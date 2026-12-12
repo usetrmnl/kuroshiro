@@ -10,6 +10,7 @@ const fallbacks: InstanceSettingsFallbacks = {
   alertRetentionDays: { value: 90, source: 'default' },
   deviceLogRetentionDays: { value: 14, source: 'env' },
   firmwareAutoUpdate: { value: false, source: 'default' },
+  mcpEnabled: { value: false, source: 'default' },
 }
 
 describe('toInstanceSettingsResponse', () => {
@@ -22,6 +23,7 @@ describe('toInstanceSettingsResponse', () => {
       alertRetentionDays: { override: null, value: 90, fallbackSource: 'default', fallbackValue: 90 },
       deviceLogRetentionDays: { override: null, value: 14, fallbackSource: 'env', fallbackValue: 14 },
       firmwareAutoUpdate: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
+      mcpEnabled: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
     })
   })
 
@@ -58,7 +60,8 @@ describe('toInstanceSettingsResponse', () => {
       + '"alertReminderHours":{"override":null,"value":0,"fallbackSource":"default","fallbackValue":0},'
       + '"alertRetentionDays":{"override":null,"value":90,"fallbackSource":"default","fallbackValue":90},'
       + '"deviceLogRetentionDays":{"override":null,"value":14,"fallbackSource":"env","fallbackValue":14},'
-      + '"firmwareAutoUpdate":{"override":null,"value":false,"fallbackSource":"default","fallbackValue":false}}',
+      + '"firmwareAutoUpdate":{"override":null,"value":false,"fallbackSource":"default","fallbackValue":false},'
+      + '"mcpEnabled":{"override":null,"value":false,"fallbackSource":"default","fallbackValue":false}}',
     )
   })
 })

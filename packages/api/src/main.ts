@@ -31,7 +31,7 @@ async function bootstrap() {
   else {
     logger.log(`[Migrations] No migrations to be run`)
   }
-  app.setGlobalPrefix('api', { exclude: ['metrics', 'health'] })
+  app.setGlobalPrefix('api', { exclude: ['metrics', 'health', 'mcp'] })
   registerErrorEnvelope(app)
   registerAdminPassword(app, app.get(AdminAuth))
   registerCrossSiteRefusal(app)

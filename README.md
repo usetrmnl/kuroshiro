@@ -274,6 +274,8 @@ An entry that is not a host name, an address or a CIDR range is ignored with a l
 
 Set `KUROSHIRO_ADMIN_PASSWORD` to make the admin UI and API ask for a password (scripts send `Authorization: Bearer <password>`); Devices, Webhook senders and scrapers never sign in. Unset, the admin UI is open.
 
+Set `KUROSHIRO_MCP_ENABLED=true` (or turn the Instance Setting on through `PATCH /api/settings`, which wins over it) to start the MCP Server at `/mcp`: stateless HTTP for an AI client you run yourself, with tools to list, read, create and update Plugins and to preview the data a Template reads. It sits behind the admin password like the rest of the admin API, never shows a stored secret, and is off by default. See [ADR-0080](docs/adr/0080-an-mcp-server-inside-the-admin-api-lets-an-ai-client-work-on-plugins.md).
+
 Set `KUROSHIRO_DEMO_MODE=true` in your `.env` to start with a furnished instance instead of an empty one — Kuroshiro seeds a showcase Device, Plugins and Screens the first time it boots against an empty database.
 
 To start postgres in docker you can run

@@ -1,7 +1,7 @@
 import type { FallbackSource } from 'kuroshiro-shared'
 import process from 'node:process'
 import { Logger } from '@nestjs/common'
-import { SETTING_ENV_VARS } from 'kuroshiro-shared'
+import { BOOLEAN_SETTING_ENV_VARS, SETTING_ENV_VARS } from 'kuroshiro-shared'
 import cron from 'node-cron'
 import { isHostOrRange } from '../utils/ssrfGuard.js'
 import { ENV_VARS, RENAMED_ENV_VARS } from './env-vars.js'
@@ -12,9 +12,10 @@ const DEFAULT_FETCH_FAILURE_THRESHOLD = 3
 const DEFAULT_ALERT_REMINDER_HOURS = 0
 const DEFAULT_ALERT_RETENTION_DAYS = 90
 const DEFAULT_DEVICE_LOG_RETENTION_DAYS = 30
+const DEFAULT_MCP_ENABLED = false
 const DEFAULT_ALERT_SWEEP_CRON = '*/5 * * * *'
 
-const KNOWN_ENV_VARS = new Set<string>([...Object.values(ENV_VARS), ...Object.values(SETTING_ENV_VARS)])
+const KNOWN_ENV_VARS = new Set<string>([...Object.values(ENV_VARS), ...Object.values(SETTING_ENV_VARS), ...Object.values(BOOLEAN_SETTING_ENV_VARS)])
 
 function unknownEnvVarWarning(name: string): string {
   const ignored = `${name} is set but Kuroshiro does not read it; it is ignored`
@@ -34,13 +35,13 @@ export function logUnknownEnvVars(): void {
   unknownEnvVarWarnings(process.env).forEach(warning => logger.warn(warning))
 }
 
-interface ParsedIntEnv {
-  value: number
+interface ParsedEnv<T> {
+  value: T
   source: FallbackSource
 }
 
 /** Falls back to `defaultValue` (with a logged warning) for an unset or non-numeric env var — reports whether the env var or the default actually won, for Instance Settings (ADR-0027) to show as a Setting's fallback source. */
-function parseIntEnv(name: string, defaultValue: number): ParsedIntEnv {
+function parseIntEnv(name: string, defaultValue: number): ParsedEnv<number> {
   const raw = process.env[name]
   if (!raw)
     return { value: defaultValue, source: 'default' }
@@ -50,6 +51,18 @@ function parseIntEnv(name: string, defaultValue: number): ParsedIntEnv {
     return { value: defaultValue, source: 'default' }
   }
   return { value: parsed, source: 'env' }
+}
+
+/** `true` or `false` (any case) from the environment; anything else is ignored with a logged warning, as for a number. */
+function parseBooleanEnv(name: string, defaultValue: boolean): ParsedEnv<boolean> {
+  const raw = process.env[name]?.trim().toLowerCase()
+  if (!raw)
+    return { value: defaultValue, source: 'default' }
+  if (raw !== 'true' && raw !== 'false') {
+    console.warn(`${name} is not true or false ("${process.env[name]}"), falling back to ${defaultValue}`)
+    return { value: defaultValue, source: 'default' }
+  }
+  return { value: raw === 'true', source: 'env' }
 }
 
 /** Falls back to `defaultValue` (with a logged warning) for an unset or invalid cron expression — `node-cron` accepts an optional seconds field, so this also validates the seconds-level schedule the real-API CI journey sets. */
@@ -80,6 +93,7 @@ export default () => {
   const alertReminderHours = parseIntEnv(SETTING_ENV_VARS.alertReminderHours, DEFAULT_ALERT_REMINDER_HOURS)
   const alertRetentionDays = parseIntEnv(SETTING_ENV_VARS.alertRetentionDays, DEFAULT_ALERT_RETENTION_DAYS)
   const deviceLogRetentionDays = parseIntEnv(SETTING_ENV_VARS.deviceLogRetentionDays, DEFAULT_DEVICE_LOG_RETENTION_DAYS)
+  const mcpEnabled = parseBooleanEnv(BOOLEAN_SETTING_ENV_VARS.mcpEnabled, DEFAULT_MCP_ENABLED)
 
   return {
     port: Number.parseInt(process.env[ENV_VARS.port] || '', 10) || 3000,
@@ -106,6 +120,10 @@ export default () => {
       alertReminderHours: alertReminderHours.value,
       alertReminderHoursSource: alertReminderHours.source,
       sweepCron: parseCronEnv(ENV_VARS.alertSweepCron, DEFAULT_ALERT_SWEEP_CRON),
+    },
+    mcp: {
+      enabled: mcpEnabled.value,
+      enabledSource: mcpEnabled.source,
     },
     retention: {
       alertRetentionDays: alertRetentionDays.value,

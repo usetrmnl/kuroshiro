@@ -22,10 +22,11 @@ const DEFAULT_RETENTION = {
   deviceLogRetentionDaysSource: 'default' as const,
 }
 
-function makeConfigService(overrides: { alerts?: object, retention?: object } = {}): ConfigService {
+function makeConfigService(overrides: { alerts?: object, retention?: object, mcp?: object } = {}): ConfigService {
   const config: Record<string, object> = {
     alerts: { ...DEFAULT_ALERTS, ...overrides.alerts },
     retention: { ...DEFAULT_RETENTION, ...overrides.retention },
+    mcp: { enabled: false, enabledSource: 'default', ...overrides.mcp },
   }
   return { get: (key: string) => config[key] } as unknown as ConfigService
 }
@@ -131,6 +132,33 @@ describe('instanceSettingsService', () => {
     })
   })
 
+  describe('resolveMcpEnabled', () => {
+    it('is off when nothing sets it', async () => {
+      await expect(service.resolveMcpEnabled()).resolves.toBe(false)
+    })
+
+    it('follows KUROSHIRO_MCP_ENABLED when there is no override', async () => {
+      service = new InstanceSettingsService(asRepository(repo), makeConfigService({ mcp: { enabled: true, enabledSource: 'env' } }))
+      await expect(service.resolveMcpEnabled()).resolves.toBe(true)
+    })
+
+    it('prefers a saved override over the environment variable', async () => {
+      service = new InstanceSettingsService(asRepository(repo), makeConfigService({ mcp: { enabled: true, enabledSource: 'env' } }))
+      repo.findOneBy.mockResolvedValue({ id: 1, mcpEnabled: false })
+      await expect(service.resolveMcpEnabled()).resolves.toBe(false)
+    })
+
+    it('reports the env fallback in the Settings read', async () => {
+      service = new InstanceSettingsService(asRepository(repo), makeConfigService({ mcp: { enabled: true, enabledSource: 'env' } }))
+      expect((await service.get()).mcpEnabled).toEqual({ override: null, value: true, fallbackSource: 'env', fallbackValue: true })
+    })
+
+    it('saves an override through update', async () => {
+      await service.update({ mcpEnabled: true })
+      expect(repo.save).toHaveBeenCalledWith(expect.objectContaining({ mcpEnabled: true }))
+    })
+  })
+
   describe('get', () => {
     it('reports every Setting unoverridden as falling back to the built-in default when no row exists', async () => {
       await expect(service.get()).resolves.toEqual({
@@ -141,6 +169,7 @@ describe('instanceSettingsService', () => {
         alertRetentionDays: { override: null, value: 90, fallbackSource: 'default', fallbackValue: 90 },
         deviceLogRetentionDays: { override: null, value: 30, fallbackSource: 'default', fallbackValue: 30 },
         firmwareAutoUpdate: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
+        mcpEnabled: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
       })
     })
 
