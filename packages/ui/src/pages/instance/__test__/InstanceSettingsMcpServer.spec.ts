@@ -73,7 +73,7 @@ describe('instance Settings, the MCP Server', () => {
     await expect.element(mcpSwitch(screen)).not.toBeChecked()
     expect(shownOf(screen)).toBe('Off')
     expect(sourceOf(screen)).toBe('Built-in default')
-    expect(noteOf(screen)).toBe('While on, an AI client you run yourself can list, read, create and change this Instance\'s Plugins. It is never shown a stored secret and deletes nothing.')
+    expect(noteOf(screen)).toBe('While on, an AI client you run yourself can list, read, create, change and render this Instance\'s Plugins. It is never shown a stored secret and deletes nothing.')
     expect(section(screen).element().querySelector('.read-row')).toBeNull()
   })
 
@@ -87,7 +87,7 @@ describe('instance Settings, the MCP Server', () => {
     await expect.poll(() => sourceOf(screen)).toBe('Set here · Reset to Off')
     await expect.element(mcpSwitch(screen)).toBeChecked()
     expect(shownOf(screen)).toBe('On')
-    expect(noteOf(screen)).toBe('An AI client you run yourself can list, read, create and change this Instance\'s Plugins. It is never shown a stored secret and deletes nothing.')
+    expect(noteOf(screen)).toBe('An AI client you run yourself can list, read, create, change and render this Instance\'s Plugins. It is never shown a stored secret and deletes nothing.')
     expect(words(readRowOf(screen, 'Address')?.querySelector('code'))).toBe('http://kuroshiro.lan:3000/mcp')
     expect(JSON.parse(configurationOf(screen)!)).toEqual({
       mcpServers: { kuroshiro: { type: 'http', url: 'http://kuroshiro.lan:3000/mcp' } },

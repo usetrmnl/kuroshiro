@@ -91,8 +91,8 @@ Section heading "MCP Server". One Setting, a switch, decided by [ADR-0080](../ad
 
 | State | Beside the switch | Under the row |
 |---|---|---|
-| Off | "Off" | "While on, an AI client you run yourself can list, read, create and change this Instance's Plugins. It is never shown a stored secret and deletes nothing." |
-| On | "On" | "An AI client you run yourself can list, read, create and change this Instance's Plugins. It is never shown a stored secret and deletes nothing." |
+| Off | "Off" | "While on, an AI client you run yourself can list, read, create, change and render this Instance's Plugins. It is never shown a stored secret and deletes nothing." |
+| On | "On" | "An AI client you run yourself can list, read, create, change and render this Instance's Plugins. It is never shown a stored secret and deletes nothing." |
 
 While the switch is on and the server has it, two read-only rows follow. They wait for the save, because `/mcp` answers `404` until then; a switch that could not be saved shows neither.
 

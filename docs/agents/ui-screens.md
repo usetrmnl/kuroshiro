@@ -243,7 +243,7 @@ A page under the frame renders only its body, as a list of roots:
 - A value outside `SETTING_BOUNDS`, or no whole number, is not sent: the range message of `instanceSettingWording.ts` takes the note's place until the value is in range again.
 - It follows its own saves from the answer's one key, so two rows that save at once do not overwrite each other.
 
-A boolean Setting (Firmware Auto-Update) is a `SettingRow` with a `Switch` and `useSaveAsChanged`, sending `{ firmwareAutoUpdate: true }` through the same `updateInstanceSettings` (`FirmwareAutoUpdateRow.vue`).
+A boolean Setting is a `SettingRow` with `SettingSwitch` (`SettingSwitch.vue`: the `Switch` with its "On" or "Off", told where the save stands) and `useSaveAsChanged`, sending `{ firmwareAutoUpdate: true }` through the same `updateInstanceSettings` (`FirmwareAutoUpdateRow.vue`). One with an environment-variable fallback also fills `#source` as a numeric Setting does, with "Reset to On" or "Reset to Off" sending `null`, and may show `ReadRow`s under it while it is on and saved (`McpServerRow.vue`).
 
 ### A library and its sync with TRMNL
 

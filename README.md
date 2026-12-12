@@ -366,6 +366,7 @@ An AI client you run yourself can work on your Plugins through the [Model Contex
 | `create-plugin` | Creates a Poll or Webhook Plugin, assigned to no Device |
 | `update-plugin` | Changes a Plugin. Each list sent is the whole set, so a Data Source left out is deleted |
 | `preview-plugin-data` | Shows what a Template can read, for the stored Plugin or a draft, and stores nothing |
+| `render-plugin` | Renders a Plugin, or a draft of it, to the image a Device would receive: its Device Model's size, dithered and in its Palette. Answers the Liquid error when a Template fails, and stores nothing |
 
 - **Secrets stay on the server.** Data Source header values, password Field Values and the Webhook Token come back as `__KUROSHIRO_REDACTED__`, and that value written back keeps the stored one. Copy a Webhook URL from the Plugin's page.
 - **Only Plugins.** No tool deletes a Plugin or touches Screens, Plugin Assignments or Devices. A saved change does reach the Devices a Plugin is assigned to at their next render.

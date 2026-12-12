@@ -37,10 +37,11 @@ There is no narrower credential than the admin password: a client that holds it 
 | `create-plugin` | Creates a Poll or Webhook Plugin, assigned to no Device |
 | `update-plugin` | Changes a Plugin. Each list sent is the whole set, so a Data Source left out is deleted |
 | `preview-plugin-data` | Shows what a Template can read, for the stored Plugin or a draft, and stores nothing |
+| `render-plugin` | Renders a Plugin, or a draft of it, to the image a Device would receive: its Device Model's size, dithered and in its Palette. Answers the Liquid error when a Template fails, and stores nothing |
 
 Ask for something like:
 
-> Create a Poll Plugin named "Morning weather" that fetches `https://api.open-meteo.com/v1/forecast?latitude=48.2&longitude=16.4&current=temperature_2m`. Look at the data it answers, then write a full Template that shows the temperature.
+> Create a Poll Plugin named "Morning weather" that fetches `https://api.open-meteo.com/v1/forecast?latitude=48.2&longitude=16.4&current=temperature_2m`. Look at the data it answers, write a full Template that shows the temperature, render it and fix what looks wrong before you save it.
 
 ## What it cannot do
 

@@ -1,6 +1,6 @@
 const PASSWORD_PLACEHOLDER = 'YOUR_ADMIN_PASSWORD'
 
-const WHAT_A_CLIENT_CAN_DO = 'list, read, create and change this Instance\'s Plugins. It is never shown a stored secret and deletes nothing.'
+const WHAT_A_CLIENT_CAN_DO = 'list, read, create, change and render this Instance\'s Plugins. It is never shown a stored secret and deletes nothing.'
 
 export function mcpServerNote(on: boolean) {
   return on
