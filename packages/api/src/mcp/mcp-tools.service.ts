@@ -11,6 +11,17 @@ import { PluginReadsService } from '../plugins/services/plugin-reads.service.js'
 import { keepStoredFieldValues, keepStoredHeaders, redactPluginDetail } from './mcp-redaction.js'
 
 type Input = Record<string, unknown>
+interface DraftSource { id?: string, headers?: Record<string, string> }
+type FieldValues = Record<string, string | null> | undefined
+
+/** The part of a write that carries secrets, with each sentinel the client sent back replaced by what is stored. */
+function withStoredSecrets(input: Input, storedSources: Array<{ id: string, headers?: Record<string, string> | null }> | null): Input {
+  return {
+    ...input,
+    ...(Array.isArray(input.dataSources) && storedSources && { dataSources: keepStoredHeaders(input.dataSources as DraftSource[], storedSources) }),
+    ...('fieldValues' in input && { fieldValues: keepStoredFieldValues(input.fieldValues as FieldValues) }),
+  }
+}
 
 /**
  * What the MCP Server's tools do (ADR-0080): the services the admin API's controllers call, with the same
@@ -46,11 +57,7 @@ export class McpToolsService {
   /** The partial body of `PATCH /api/plugins/:id`: the Data Source list is the whole set, and one left out is deleted. */
   async updatePlugin(id: string, patch: Input): Promise<McpPluginDetail> {
     const stored = await this.pluginsService.requireWhole(id)
-    const dto = await this.validated(UpdatePluginDto, {
-      ...patch,
-      ...(Array.isArray(patch.dataSources) && { dataSources: keepStoredHeaders(patch.dataSources as Array<{ id?: string, headers?: Record<string, string> }>, stored.dataSources) }),
-      ...('fieldValues' in patch && { fieldValues: keepStoredFieldValues(patch.fieldValues as Record<string, string | null> | undefined) }),
-    })
+    const dto = await this.validated(UpdatePluginDto, withStoredSecrets(patch, stored.dataSources))
     await this.pluginsService.update(id, dto)
     return this.getPlugin(id)
   }
@@ -58,12 +65,7 @@ export class McpToolsService {
   /** Answers what `POST /api/plugins/:id/preview-data` does: the stored Plugin, or with a draft's Data Sources and Field Values laid over it. */
   async previewPluginData(id: string, draft: Input): Promise<PreviewData> {
     const stored = 'dataSources' in draft ? await this.pluginsService.requireWhole(id) : null
-    const dto = await this.validated(PreviewDataDto, {
-      deviceId: null,
-      ...draft,
-      ...(Array.isArray(draft.dataSources) && stored && { dataSources: keepStoredHeaders(draft.dataSources as Array<{ id?: string, headers?: Record<string, string> }>, stored.dataSources) }),
-      ...('fieldValues' in draft && { fieldValues: keepStoredFieldValues(draft.fieldValues as Record<string, string | null> | undefined) }),
-    })
+    const dto = await this.validated(PreviewDataDto, { deviceId: null, ...withStoredSecrets(draft, stored?.dataSources ?? null) })
     return this.previewDataService.previewData(id, dto)
   }
 }

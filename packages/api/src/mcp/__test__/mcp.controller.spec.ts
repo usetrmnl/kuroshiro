@@ -101,6 +101,11 @@ describe('the MCP Server', () => {
     await client.close()
   })
 
+  it('refuses a POST another site sent through the admin\'s browser', async () => {
+    const response = await open.postJson('/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/list' }, { headers: { 'sec-fetch-site': 'cross-site' } })
+    expect(response.status).toBe(403)
+  })
+
   it('lists Plugins', async () => {
     reads.list.mockResolvedValue([{ id: PLUGIN_ID, name: 'Weather' }])
     const client = await connect(open)
