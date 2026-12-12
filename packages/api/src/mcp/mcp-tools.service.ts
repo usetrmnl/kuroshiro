@@ -1,4 +1,5 @@
-import type { PluginSummary, PreviewData } from 'kuroshiro-shared'
+import type { PluginSummary, PreviewData, TemplateSize } from 'kuroshiro-shared'
+import type { DraftRender, DraftTemplate } from '../plugins/services/plugin-draft-render.service.js'
 import type { McpPluginDetail } from './mcp-redaction.js'
 import { Injectable } from '@nestjs/common'
 import { ApiValidationPipe } from '../errors/api-validation.pipe.js'
@@ -6,6 +7,7 @@ import { CreatePluginDto } from '../plugins/dto/create-plugin.dto.js'
 import { PreviewDataDto } from '../plugins/dto/preview-data.dto.js'
 import { UpdatePluginDto } from '../plugins/dto/update-plugin.dto.js'
 import { PluginsService } from '../plugins/plugins.service.js'
+import { PluginDraftRenderService } from '../plugins/services/plugin-draft-render.service.js'
 import { PluginPreviewDataService } from '../plugins/services/plugin-preview-data.service.js'
 import { PluginReadsService } from '../plugins/services/plugin-reads.service.js'
 import { keepStoredFieldValues, keepStoredHeaders, redactPluginDetail } from './mcp-redaction.js'
@@ -35,6 +37,7 @@ export class McpToolsService {
     private readonly pluginsService: PluginsService,
     private readonly pluginReads: PluginReadsService,
     private readonly previewDataService: PluginPreviewDataService,
+    private readonly draftRender: PluginDraftRenderService,
   ) {}
 
   private validated<T extends object>(metatype: new () => T, input: Input): Promise<T> {
@@ -67,5 +70,15 @@ export class McpToolsService {
     const stored = 'dataSources' in draft ? await this.pluginsService.requireWhole(id) : null
     const dto = await this.validated(PreviewDataDto, { deviceId: null, ...withStoredSecrets(draft, stored?.dataSources ?? null) })
     return this.previewDataService.previewData(id, dto)
+  }
+
+  /**
+   * Renders the Plugin with the draft laid over what is stored, to the PNG the named Device would receive, or
+   * the Liquid error. A sentinel for a header or password keeps the stored value; nothing is saved.
+   */
+  async renderPlugin(id: string, { size, templates, ...draft }: Input & { size: TemplateSize }): Promise<DraftRender> {
+    const stored = 'dataSources' in draft ? await this.pluginsService.requireWhole(id) : null
+    const dto = await this.validated(PreviewDataDto, { deviceId: null, ...withStoredSecrets(draft, stored?.dataSources ?? null) })
+    return this.draftRender.render(id, { ...dto, size, templates: templates as DraftTemplate[] | undefined })
   }
 }

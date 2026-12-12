@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { Alert } from '../alerts/entities/alert.entity.js'
 import { DeviceModelsModule } from '../device-models/device-models.module.js'
+import { DevicePreviewModule } from '../device-models/device-preview.module.js'
 import { DeviceSensorsModule } from '../device-sensors/device-sensors.module.js'
 import { Device } from '../devices/devices.entity.js'
 import { InstanceModule } from '../instance/instance.module.js'
@@ -25,6 +26,7 @@ import { PluginAssignmentsService } from './services/plugin-assignments.service.
 import { PluginDataFetcherService } from './services/plugin-data-fetcher.service.js'
 import { PluginDataResolverService } from './services/plugin-data-resolver.service.js'
 import { PluginDataSourceStateService } from './services/plugin-data-source-state.service.js'
+import { PluginDraftRenderService } from './services/plugin-draft-render.service.js'
 import { PluginExporterService } from './services/plugin-exporter.service.js'
 import { PluginFieldValuesService } from './services/plugin-field-values.service.js'
 import { PluginImporterService } from './services/plugin-importer.service.js'
@@ -46,6 +48,7 @@ import { WebhookIngestController } from './webhook-ingest.controller.js'
   imports: [
     ConfigModule,
     DeviceModelsModule,
+    DevicePreviewModule,
     DeviceSensorsModule,
     InstanceModule,
     TypeOrmModule.forFeature([
@@ -66,6 +69,7 @@ import { WebhookIngestController } from './webhook-ingest.controller.js'
     PluginsService,
     PluginReadsService,
     PluginPreviewDataService,
+    PluginDraftRenderService,
     PluginAssignmentsService,
     DataSourceFetchOutcomeService,
     PluginDataSourceStateService,
@@ -87,6 +91,6 @@ import { WebhookIngestController } from './webhook-ingest.controller.js'
     WebhookIngestService,
     WebhookPluginGuard,
   ],
-  exports: [PluginsService, PluginReadsService, PluginPreviewDataService, PluginAssignmentsService, PluginSchedulerService, PluginDataFetcherService, PluginDataResolverService, PluginRendererService, PluginTransformService, PluginRenderCacheService, PluginTemplateContextService, PluginImporterService, PluginExporterService, PluginFieldValuesService],
+  exports: [PluginsService, PluginReadsService, PluginPreviewDataService, PluginDraftRenderService, PluginAssignmentsService, PluginSchedulerService, PluginDataFetcherService, PluginDataResolverService, PluginRendererService, PluginTransformService, PluginRenderCacheService, PluginTemplateContextService, PluginImporterService, PluginExporterService, PluginFieldValuesService],
 })
 export class PluginsModule {}

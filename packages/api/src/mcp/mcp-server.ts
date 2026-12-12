@@ -1,4 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import type { DraftRender } from '../plugins/services/plugin-draft-render.service.js'
 import type { McpToolsService } from './mcp-tools.service.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { DATA_SOURCE_METHODS, DATA_SOURCE_MODES, MERGE_STRATEGIES, PLUGIN_KINDS, REFRESH_INTERVAL_BOUNDS, TEMPLATE_SIZES } from 'kuroshiro-shared'
@@ -8,6 +9,8 @@ import { toApiError } from '../errors/api-exception.filter.js'
 const MCP_INSTRUCTIONS = `Kuroshiro is a self-hosted server that renders TRMNL e-ink screens from Plugins. These tools read and change Plugins.
 
 Workflow: read the Plugin (list-plugins, get-plugin), look at the data its Templates can read (preview-plugin-data), change it (update-plugin), then read it again (get-plugin) to confirm. Preview the data before writing a Template, so it names what exists.
+
+Render before you save: render-plugin draws a draft (Templates, Data Sources and Field Values you have not saved) as the Device would show it, as a PNG, or answers the Liquid error. Write the draft, render it, look at the image, fix it, and only then save it with update-plugin. A saved change reaches the Devices at their next render.
 
 A Plugin has Liquid Templates in four sizes: full, half_horizontal, half_vertical and quadrant. A Plugin always has a full Template; a smaller one is used when the Plugin shares a screen. Templates use TRMNL's framework, documented at https://trmnl.com/framework
 
@@ -60,6 +63,20 @@ function refusal(error: unknown): CallToolResult {
 async function run(work: () => Promise<unknown>): Promise<CallToolResult> {
   try {
     return answer(await work())
+  }
+  catch (error) {
+    return refusal(error)
+  }
+}
+
+/** A render as the model reads it: the PNG, or the Liquid error as text. */
+async function runRender(work: () => Promise<DraftRender>): Promise<CallToolResult> {
+  try {
+    const render = await work()
+    if (render.kind === 'image')
+      return { content: [{ type: 'image', data: render.png.toString('base64'), mimeType: 'image/png' }] }
+    const { message, line } = render.problem
+    return { isError: true, content: [{ type: 'text', text: line === null ? message : `${message} (line ${line})` }] }
   }
   catch (error) {
     return refusal(error)
@@ -124,6 +141,20 @@ export function createMcpServer(tools: McpToolsService, version: string): McpSer
     },
     annotations: { readOnlyHint: true },
   }, ({ id, ...draft }) => run(() => tools.previewPluginData(id, draft)))
+
+  server.registerTool('render-plugin', {
+    description: 'Render a Plugin to the image a Device would receive: the Device Model\'s size, dithered and in its Palette, with its Sensors in the context, or the default Device Model with no Device. Send templates, dataSources or fieldValues to render a draft; what is left out is read from the stored Plugin. Answers the Liquid error as text when a Template fails. Stores nothing. Poll data is fetched now.',
+    inputSchema: {
+      id: z.string().describe('The Plugin id.'),
+      size: z.enum(TEMPLATE_SIZES).default('full').describe('The Template size to render; the full Template is used when the Plugin has none of this size.'),
+      deviceId: z.string().nullable().optional().describe('A Device id: its Device Model, Palette, Sensors and trmnl.device. null or left out for the default Device Model.'),
+      name: z.string().optional().describe('For trmnl.plugin_settings.instance_name.'),
+      templates: z.array(templateSchema).optional().describe('A draft of the whole set of Templates, as update-plugin takes it.'),
+      dataSources: z.array(dataSourceSchema).optional().describe('A draft of the whole set of Data Sources. Poll only.'),
+      fieldValues: fieldValuesSchema.optional(),
+    },
+    annotations: { readOnlyHint: true },
+  }, ({ id, ...draft }) => runRender(() => tools.renderPlugin(id, draft)))
 
   return server
 }
