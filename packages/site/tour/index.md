@@ -11,6 +11,7 @@ Every screenshot on these pages comes from that admin UI with sample data, and f
 | [Devices](./devices) | Auto provisioning, Settings, Sleep Mode, Mirroring, Special Functions, Sensors and logs |
 | [Screens](./screens) | Uploads, links, HTML, Plugin and Mashup Screens, Order and Schedules |
 | [Plugins](./plugins) | Poll and Webhook Plugins, Data Sources, Liquid Templates and Recipe import |
+| [MCP Server](./mcp-server) | A coding agent or desktop assistant you run reads, creates and changes Plugins |
 | [Alerts](./alerts) | Low battery, offline and failing Data Source Alerts, delivered through Apprise |
 | [Firmware & Device Models](./firmware) | Every TRMNL Device Model and Palette, custom Palettes, official and custom Firmware |
 | [Prometheus Metrics](./metrics) | Device, Sensor, Alert and Data Source gauges at `GET /metrics` |

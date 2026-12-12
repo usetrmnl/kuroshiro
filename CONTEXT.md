@@ -265,7 +265,7 @@ The one IANA zone the Instance's server process runs in (`TZ` in the container),
 _Avoid_: Server time zone, process time zone, container time zone, local time (bare)
 
 **Instance Settings**:
-The one set of admin-tunable values that apply to the whole Kuroshiro instance rather than to any single Device, Plugin or Screen — today the Alert Rule thresholds, the two Retention ages and Firmware Auto-Update. Each Setting is either overridden (an admin saved a value, which wins) or not (the matching environment variable, else the built-in default, applies); clearing an override returns the Setting to that fallback.
+The one set of admin-tunable values that apply to the whole Kuroshiro instance rather than to any single Device, Plugin or Screen — today the Alert Rule thresholds, the two Retention ages, Firmware Auto-Update and whether the MCP Server is on. Each Setting is either overridden (an admin saved a value, which wins) or not (the matching environment variable, else the built-in default, applies); clearing an override returns the Setting to that fallback.
 _Avoid_: Global settings, preferences, options, Settings (bare — that names one Device's Settings view), Configuration (reserved for the Configuration Archive), config (reserved for environment variables)
 
 **Firmware Auto-Update**:

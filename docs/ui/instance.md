@@ -11,7 +11,7 @@ Everything under **Instance** in the rebuilt admin UI (Instance Settings, Firmwa
 | Route | Shows |
 |---|---|
 | `/instance` | Redirects to `/instance/settings`. |
-| `/instance/settings` | Instance Settings. The sections answer to `#alert-rules`, `#notifications`, `#retention` and `#fixed`. |
+| `/instance/settings` | Instance Settings. The sections answer to `#alert-rules`, `#notifications`, `#retention`, `#mcp-server` and `#fixed`. |
 | `/instance/firmware` | The Firmware library and Firmware Auto-Update. |
 | `/instance/firmware/upload` | Upload Firmware. |
 | `/instance/models` | Device Models and Palettes. `?palette=new` opens the form for a new custom Palette, `?palette=:paletteId` the form of that one. |
@@ -84,6 +84,24 @@ Section heading "Retention", with the link "Housekeeping" at its right. The two 
 | Device Log entries | "kept for {n} days" | "0 keeps them until you clear a Device's Logs." At 0: "Device Log entries are kept until you clear a Device's Logs." | the same |
 
 Under the section: "Retention runs every day at 04:00, server time. A change applies at the next run."
+
+### MCP Server
+
+Section heading "MCP Server". One Setting, a switch, decided by [ADR-0080](../adr/0080-an-mcp-server-inside-the-admin-api-lets-an-ai-client-work-on-plugins.md). It is the only boolean Setting on this page and shows where its value comes from as the others do: "Built-in default" (off), "From `KUROSHIRO_MCP_ENABLED`", or "Set here · Reset to {On or Off}", the fallback said as "On" or "Off". Switching it either way overrides; "Reset to" clears the override.
+
+| State | Beside the switch | Under the row |
+|---|---|---|
+| Off | "Off" | "While on, an AI client you run yourself can list, read, create and change this Instance's Plugins. It is never shown a stored secret and deletes nothing." |
+| On | "On" | "An AI client you run yourself can list, read, create and change this Instance's Plugins. It is never shown a stored secret and deletes nothing." |
+
+While the switch is on and the server has it, two read-only rows follow. They wait for the save, because `/mcp` answers `404` until then; a switch that could not be saved shows neither.
+
+| Row | Value | Line under it |
+|---|---|---|
+| Address | "{server URL}/mcp" in mono, with "Copy address" | "Where a client connects. It answers only while the MCP Server is on." |
+| Client configuration | a code block with "Copy configuration": the `mcpServers` entry `kuroshiro`, of type `http`, with the address | No admin password: "For Claude Code, Cursor and other clients that read "mcpServers". No admin password is set, so anyone who can reach this server can connect." With one: "For Claude Code, Cursor and other clients that read "mcpServers". Put the admin password in place of YOUR_ADMIN_PASSWORD; the client's configuration then holds it." |
+
+With an admin password set (`adminPasswordSet` in the Instance facts) the configuration carries `"headers": { "Authorization": "Bearer YOUR_ADMIN_PASSWORD" }`. The page never holds the password, so the placeholder is all it can write.
 
 ### Set where Kuroshiro is started
 
