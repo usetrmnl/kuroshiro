@@ -76,13 +76,13 @@ function resetToFallback() {
   </SettingRow>
   <!-- The address answers only once the server has the switch on, so the way to connect waits for the save. -->
   <template v-if="entered && inForce.value">
-    <ReadRow label="Address">
+    <ReadRow class="address" label="Address">
       <CopyValue :value="mcpAddress(serverUrl)" label="Copy address" />
       <template #note>
         Where a client connects. It answers only while the MCP Server is on.
       </template>
     </ReadRow>
-    <ReadRow label="Client configuration">
+    <ReadRow class="client-configuration" label="Client configuration">
       <CodeBlock class="configuration" :code="mcpClientConfiguration(serverUrl, adminPasswordSet)" copy copy-label="Copy configuration" />
       <template #note>
         {{ mcpClientConfigurationNote(adminPasswordSet) }}
@@ -98,8 +98,23 @@ function resetToFallback() {
     font-size: var(--text-xs);
   }
 
+  .address {
+    border-top: var(--rule);
+  }
+
   .configuration {
     max-width: var(--measure);
+  }
+
+  /* The label of a block many lines high stands at the block's first line, where a one-line value centres it. */
+  @media (min-width: 821px) {
+    .client-configuration {
+      align-items: start;
+    }
+
+    .client-configuration :deep(.label) {
+      padding-top: var(--space-3);
+    }
   }
 }
 </style>
