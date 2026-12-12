@@ -87,6 +87,6 @@ import { WebhookIngestController } from './webhook-ingest.controller.js'
     WebhookIngestService,
     WebhookPluginGuard,
   ],
-  exports: [PluginsService, PluginAssignmentsService, PluginSchedulerService, PluginDataFetcherService, PluginDataResolverService, PluginRendererService, PluginTransformService, PluginRenderCacheService, PluginTemplateContextService, PluginImporterService, PluginExporterService, PluginFieldValuesService],
+  exports: [PluginsService, PluginReadsService, PluginPreviewDataService, PluginAssignmentsService, PluginSchedulerService, PluginDataFetcherService, PluginDataResolverService, PluginRendererService, PluginTransformService, PluginRenderCacheService, PluginTemplateContextService, PluginImporterService, PluginExporterService, PluginFieldValuesService],
 })
 export class PluginsModule {}

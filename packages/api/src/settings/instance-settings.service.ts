@@ -39,7 +39,12 @@ export class InstanceSettingsService {
     const numeric = Object.fromEntries(
       SETTING_KEYS.map(key => [key, { value: config[key], source: config[`${key}Source`] }]),
     ) as Pick<InstanceSettingsFallbacks, SettingKey>
-    return { ...numeric, firmwareAutoUpdate: { value: FIRMWARE_AUTO_UPDATE_DEFAULT, source: 'default' } }
+    const mcp = this.configService.get<{ enabled: boolean, enabledSource: FallbackSource }>('mcp')!
+    return {
+      ...numeric,
+      firmwareAutoUpdate: { value: FIRMWARE_AUTO_UPDATE_DEFAULT, source: 'default' },
+      mcpEnabled: { value: mcp.enabled, source: mcp.enabledSource },
+    }
   }
 
   private async resolve<K extends SettingKey>(keys: readonly K[]): Promise<Record<K, number>> {
@@ -70,6 +75,12 @@ export class InstanceSettingsService {
   async resolveFirmwareAutoUpdate(): Promise<boolean> {
     const row = await this.loadRow()
     return row?.firmwareAutoUpdate ?? FIRMWARE_AUTO_UPDATE_DEFAULT
+  }
+
+  /** Whether the MCP Server (ADR-0080) answers at `/mcp`: the override, else `KUROSHIRO_MCP_ENABLED`, else off. Read on every request, so a saved change applies at once. */
+  async resolveMcpEnabled(): Promise<boolean> {
+    const row = await this.loadRow()
+    return row?.mcpEnabled ?? this.fallbacks().mcpEnabled.value
   }
 
   async get(): Promise<InstanceSettingsResponse> {

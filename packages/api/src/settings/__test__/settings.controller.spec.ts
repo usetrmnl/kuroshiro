@@ -27,6 +27,7 @@ describe('settingsController', () => {
         alertRetentionDays: { override: null, value: 90, fallbackSource: 'default', fallbackValue: 90 },
         deviceLogRetentionDays: { override: null, value: 30, fallbackSource: 'default', fallbackValue: 30 },
         firmwareAutoUpdate: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
+        mcpEnabled: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
       }
       vi.mocked(service.get).mockResolvedValue(response)
 

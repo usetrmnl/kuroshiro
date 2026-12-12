@@ -66,6 +66,7 @@ describe('config', () => {
         alertReminderHoursSource: 'default',
         sweepCron: '*/5 * * * *',
       },
+      mcp: { enabled: false, enabledSource: 'default' },
       retention: {
         alertRetentionDays: 90,
         alertRetentionDaysSource: 'default',
@@ -91,6 +92,7 @@ describe('config', () => {
     process.env.KUROSHIRO_ALERT_FETCH_FAILURES = '4'
     process.env.KUROSHIRO_ALERT_REMINDER_HOURS = '24'
     process.env.KUROSHIRO_ALERT_RETENTION_DAYS = '120'
+    process.env.KUROSHIRO_MCP_ENABLED = 'true'
     process.env.KUROSHIRO_DEVICE_LOG_RETENTION_DAYS = '14'
     process.env.KUROSHIRO_ALERT_SWEEP_CRON = '*/5 * * * * *'
     process.env.KUROSHIRO_RENDER_ALLOWED_HOSTS = 'homeassistant.local, 192.168.1.0/24'
@@ -120,6 +122,7 @@ describe('config', () => {
         alertReminderHoursSource: 'env',
         sweepCron: '*/5 * * * * *',
       },
+      mcp: { enabled: true, enabledSource: 'env' },
       retention: {
         alertRetentionDays: 120,
         alertRetentionDaysSource: 'env',
@@ -127,6 +130,19 @@ describe('config', () => {
         deviceLogRetentionDaysSource: 'env',
       },
     })
+  })
+
+  it('turns the MCP Server fallback on from KUROSHIRO_MCP_ENABLED, whatever the case', () => {
+    process.env.KUROSHIRO_MCP_ENABLED = 'TRUE'
+    expect(config().mcp).toEqual({ enabled: true, enabledSource: 'env' })
+  })
+
+  it('ignores a KUROSHIRO_MCP_ENABLED that is neither true nor false, with a warning', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    process.env.KUROSHIRO_MCP_ENABLED = 'yes'
+    expect(config().mcp).toEqual({ enabled: false, enabledSource: 'default' })
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('KUROSHIRO_MCP_ENABLED'))
+    warnSpy.mockRestore()
   })
 
   it('falls back to port 3000 when KUROSHIRO_PORT is not set', () => {

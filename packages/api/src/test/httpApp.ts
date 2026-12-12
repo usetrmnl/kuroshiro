@@ -27,7 +27,7 @@ export async function createHttpTestApp(metadata: ModuleMetadata, adminPassword?
   const moduleRef = await Test.createTestingModule({ ...metadata, providers: [...metadata.providers ?? [], { provide: AdminAuth, useValue: auth }] }).compile()
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false, bodyParser: false })
   registerBodyParsers(app)
-  app.setGlobalPrefix('api', { exclude: ['metrics', 'health'] })
+  app.setGlobalPrefix('api', { exclude: ['metrics', 'health', 'mcp'] })
   registerErrorEnvelope(app)
   registerAdminPassword(app, auth)
   registerCrossSiteRefusal(app)

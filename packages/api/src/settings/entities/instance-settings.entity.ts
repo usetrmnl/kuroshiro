@@ -28,4 +28,7 @@ export class InstanceSettings {
 
   @Column('boolean', { nullable: true })
   firmwareAutoUpdate?: boolean | null
+
+  @Column('boolean', { nullable: true })
+  mcpEnabled?: boolean | null
 }

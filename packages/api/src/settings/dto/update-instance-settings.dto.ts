@@ -37,4 +37,8 @@ export class UpdateInstanceSettingsDto implements UpdateInstanceSettingsInput {
   @IsOptional()
   @IsBoolean()
   firmwareAutoUpdate?: boolean | null
+
+  @IsOptional()
+  @IsBoolean()
+  mcpEnabled?: boolean | null
 }

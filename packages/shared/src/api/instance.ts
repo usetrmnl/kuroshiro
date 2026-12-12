@@ -16,8 +16,12 @@ export type SettingKey = typeof SETTING_KEYS[number]
 
 // Firmware Auto-Update (ADR-0029) is the first boolean Setting; unlike the numeric
 // Settings it has no environment-variable fallback, only the built-in default.
-export const BOOLEAN_SETTING_KEYS = ['firmwareAutoUpdate'] as const
+// The MCP Server switch (ADR-0080) is the second, and the first with an environment-variable fallback.
+export const BOOLEAN_SETTING_KEYS = ['firmwareAutoUpdate', 'mcpEnabled'] as const
 export type BooleanSettingKey = typeof BOOLEAN_SETTING_KEYS[number]
+
+// The environment variable a boolean Setting falls back to; `firmwareAutoUpdate` has none.
+export const BOOLEAN_SETTING_ENV_VARS = { mcpEnabled: 'KUROSHIRO_MCP_ENABLED' } as const
 
 // The environment variable each Setting falls back to when it has no saved override.
 export const SETTING_ENV_VARS: Record<SettingKey, string> = {
