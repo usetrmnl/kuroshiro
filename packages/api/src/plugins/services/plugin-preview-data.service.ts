@@ -38,7 +38,7 @@ export class PluginPreviewDataService {
   }
 
   /** The stored Plugin, the Device named (if any) and the context a render of the Plugin with the draft laid over it reads. */
-  async renderingOf(pluginId: string, { deviceId, name, dataSources, fieldValues }: Omit<PreviewDataDto, 'deviceId'> & { deviceId?: string | null }, options: { hideSecrets?: boolean } = {}): Promise<{ plugin: Plugin, device: Device | null, rendering: PluginRenderContext }> {
+  async renderingOf(pluginId: string, { deviceId, name, dataSources, fieldValues }: Omit<PreviewDataDto, 'deviceId'> & { deviceId?: string | null }): Promise<{ plugin: Plugin, device: Device | null, rendering: PluginRenderContext }> {
     const plugin = isUUID(pluginId)
       ? await this.pluginRepository.findOne({ where: { id: pluginId }, relations: { dataSources: true, fields: true, templates: true }, order: { dataSources: { order: 'ASC' } } })
       : null
@@ -47,7 +47,7 @@ export class PluginPreviewDataService {
 
     const device = deviceId ? await this.deviceOf(deviceId) : null
     const sensors = device ? await this.deviceSensors.findForDevice(device.id) : []
-    const rendering = await this.templateContext.contextFor(plugin, sensors, { name, dataSources, fieldValues }, options.hideSecrets === false ? {} : { hideSecretsOf: plugin.fields })
+    const rendering = await this.templateContext.contextFor(plugin, sensors, { name, dataSources, fieldValues }, { hideSecretsOf: plugin.fields })
     return { plugin, device, rendering }
   }
 

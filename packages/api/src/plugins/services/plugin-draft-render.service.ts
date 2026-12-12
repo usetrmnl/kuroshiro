@@ -32,7 +32,7 @@ export type DraftRender
 /**
  * Renders a Plugin as it stands in a draft, to the PNG the named Device would receive (ADR-0080): the data
  * context of a scheduled render, the Liquid renderer and the screen shell and image conversion of `/display`,
- * through the shared browser. Nothing is stored: no Screen, cache or Fetch Failure Streak moves.
+ * through the shared browser. A password Field Value reads as dots, as in the preview, so no secret reaches the image; the Data Sources are still fetched with the real one. Nothing is stored: no Screen, cache or Fetch Failure Streak moves.
  */
 @Injectable()
 export class PluginDraftRenderService {
@@ -44,7 +44,7 @@ export class PluginDraftRenderService {
   ) {}
 
   async render(pluginId: string, { deviceId, size, templates, name, dataSources, fieldValues }: DraftRenderInput): Promise<DraftRender> {
-    const { plugin, device, rendering } = await this.preview.renderingOf(pluginId, { deviceId, name, dataSources, fieldValues }, { hideSecrets: false })
+    const { plugin, device, rendering } = await this.preview.renderingOf(pluginId, { deviceId, name, dataSources, fieldValues })
     const deviceContext = device ? await withTrmnlDevice(rendering.context, device, this.deviceModels) : rendering.context
 
     const template = templateOfSize(templates?.map(({ size: layout, liquidMarkup }) => ({ layout, liquidMarkup }) as Plugin['templates'][number]) ?? plugin.templates, size)
