@@ -3,11 +3,11 @@ import type { InstanceSettingValue, SettingKey } from 'kuroshiro-shared'
 import { SETTING_BOUNDS, SETTING_ENV_VARS } from 'kuroshiro-shared'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { updateInstanceSettings } from '@/api/instance'
-import Button from '@/components/Button.vue'
 import NumberInput from '@/components/NumberInput.vue'
 import SettingRow from '@/components/SettingRow.vue'
 import { useSaveAsChanged } from '@/components/useSaveAsChanged'
 import { SETTING_RANGE_MESSAGES } from './instanceSettingWording'
+import SettingSource from './SettingSource.vue'
 
 const props = defineProps<{
   settingKey: SettingKey
@@ -93,18 +93,7 @@ async function resetToFallback() {
       {{ after }}
     </template>
     <template #source>
-      <template v-if="inForce.override !== null">
-        Set here ·
-        <Button variant="quiet" @click="resetToFallback">
-          Reset to {{ inForce.fallbackValue }}
-        </Button>
-      </template>
-      <template v-else-if="inForce.fallbackSource === 'env'">
-        From <code class="variable">{{ SETTING_ENV_VARS[settingKey] }}</code>
-      </template>
-      <template v-else>
-        Built-in default
-      </template>
+      <SettingSource :setting="inForce" :variable="SETTING_ENV_VARS[settingKey]" :fallback="String(inForce.fallbackValue)" @reset="resetToFallback" />
     </template>
     <template v-if="!rangeMessage" #note>
       <slot name="note" :value="inForce.value" />
@@ -116,11 +105,6 @@ async function resetToFallback() {
 @layer components {
   :deep(.number) {
     width: 4.5rem;
-  }
-
-  .variable {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
   }
 }
 </style>

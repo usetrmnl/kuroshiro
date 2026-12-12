@@ -3,13 +3,13 @@ import type { InstanceSettingValue } from 'kuroshiro-shared'
 import { BOOLEAN_SETTING_ENV_VARS } from 'kuroshiro-shared'
 import { ref, watch } from 'vue'
 import { updateInstanceSettings } from '@/api/instance'
-import Button from '@/components/Button.vue'
 import CodeBlock from '@/components/CodeBlock.vue'
 import CopyValue from '@/components/CopyValue.vue'
 import SettingRow from '@/components/SettingRow.vue'
 import { useSaveAsChanged } from '@/components/useSaveAsChanged'
 import ReadRow from '@/patterns/ReadRow.vue'
 import { mcpAddress, mcpClientConfiguration, mcpClientConfigurationNote, mcpServerNote } from './mcpServerWording'
+import SettingSource from './SettingSource.vue'
 import SettingSwitch from './SettingSwitch.vue'
 
 const props = defineProps<{
@@ -57,18 +57,7 @@ function resetToFallback() {
       <SettingSwitch :control="control" :on="entered" :status="save.status" @switched="switchTo" />
     </template>
     <template #source>
-      <template v-if="inForce.override !== null">
-        Set here ·
-        <Button variant="quiet" @click="resetToFallback">
-          Reset to {{ inForce.fallbackValue ? 'On' : 'Off' }}
-        </Button>
-      </template>
-      <template v-else-if="inForce.fallbackSource === 'env'">
-        From <code class="variable">{{ BOOLEAN_SETTING_ENV_VARS.mcpEnabled }}</code>
-      </template>
-      <template v-else>
-        Built-in default
-      </template>
+      <SettingSource :setting="inForce" :variable="BOOLEAN_SETTING_ENV_VARS.mcpEnabled" :fallback="inForce.fallbackValue ? 'On' : 'Off'" @reset="resetToFallback" />
     </template>
     <template #note>
       {{ mcpServerNote(entered) }}
@@ -93,11 +82,6 @@ function resetToFallback() {
 
 <style scoped>
 @layer components {
-  .variable {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-  }
-
   .address {
     border-top: var(--rule);
   }

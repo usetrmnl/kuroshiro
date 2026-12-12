@@ -1,34 +1,14 @@
-import type { InstanceFacts, InstanceSettingsResponse, UpdateInstanceSettingsInput } from 'kuroshiro-shared'
-import { http, HttpResponse } from 'msw'
+import type { InstanceFacts } from 'kuroshiro-shared'
+import type { Screen } from '@/pages/devices/__test__/deviceSettingsHarness'
+import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { words } from '@/pages/devices/__test__/deviceSettingsHarness'
 import { expectAccessible } from '@/testing/a11y'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { fakeShellReads, mountApp } from '@/testing/app'
 import { buildInstanceFacts, buildInstanceSettings } from '@/testing/fixtures/instance'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
-
-type Screen = Awaited<ReturnType<typeof mountApp>>
-
-const words = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
-
-/** Answers the Instance Settings and takes a change of the MCP Server switch as the server does: a boolean overrides, `null` falls back. */
-function fakeSettings(initial: InstanceSettingsResponse = buildInstanceSettings()) {
-  let settings = initial
-  const patches: UpdateInstanceSettingsInput[] = []
-  api.use(
-    http.get(apiUrl('settings'), () => HttpResponse.json(settings)),
-    http.patch(apiUrl('settings'), async ({ request }) => {
-      const patch = await request.json() as UpdateInstanceSettingsInput
-      patches.push(patch)
-      if (patch.mcpEnabled !== undefined) {
-        const override = patch.mcpEnabled
-        settings = { ...settings, mcpEnabled: { ...settings.mcpEnabled, override, value: override ?? settings.mcpEnabled.fallbackValue } }
-      }
-      return HttpResponse.json(settings)
-    }),
-  )
-  return patches
-}
+import { fakeSettings, readRowIn } from './instanceSettingsHarness'
 
 async function mountSettings(instance?: InstanceFacts) {
   fakeShellReads({ instance, devices: [] })
@@ -45,9 +25,7 @@ const sourceOf = (screen: Screen) => words(settingRow(screen)?.querySelector('.s
 const noteOf = (screen: Screen) => words(settingRow(screen)?.querySelector('.note'))
 const stateOf = (screen: Screen) => words(settingRow(screen)?.querySelector('[role="status"]'))
 
-function readRowOf(screen: Screen, label: string) {
-  return [...section(screen).element().querySelectorAll('.read-row')].find(row => words(row.querySelector('.label')) === label)
-}
+const readRowOf = (screen: Screen, label: string) => readRowIn(section(screen).element(), label)
 const configurationOf = (screen: Screen) => readRowOf(screen, 'Client configuration')?.querySelector('pre')?.textContent
 const configurationNoteOf = (screen: Screen) => words(readRowOf(screen, 'Client configuration')?.querySelector('.note'))
 
