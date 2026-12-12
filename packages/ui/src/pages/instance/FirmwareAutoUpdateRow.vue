@@ -4,10 +4,10 @@ import { updateInstanceSettings } from '@/api/instance'
 import Notice from '@/components/Notice.vue'
 import ResultLine from '@/components/ResultLine.vue'
 import SettingRow from '@/components/SettingRow.vue'
-import Switch from '@/components/Switch.vue'
 import { useSaveAsChanged } from '@/components/useSaveAsChanged'
 import FirmwareCatchUp from './FirmwareCatchUp.vue'
 import { autoUpdateNote } from './firmwareWording'
+import SettingSwitch from './SettingSwitch.vue'
 
 const props = defineProps<{
   /** Whether Firmware Auto-Update is on, as the Instance Settings were loaded. The row follows its own saves from there. */
@@ -64,15 +64,7 @@ function switchTo(on: boolean) {
 <template>
   <SettingRow label="Firmware Auto-Update" :status="save.status" :reason="save.reason" @retry="save.retry">
     <template #default="{ control }">
-      <Switch
-        :id="control.id"
-        :model-value="entered"
-        :saving="save.status === 'saving'"
-        :error="save.status === 'failed'"
-        :aria-describedby="control['aria-describedby']"
-        @update:model-value="switchTo"
-      />
-      <span>{{ entered ? 'On' : 'Off' }}</span>
+      <SettingSwitch :control="control" :on="entered" :status="save.status" @switched="switchTo" />
       <FirmwareCatchUp v-if="entered && savedOn" @caught-up="caughtUp" @failed="notCheckedBecause" />
     </template>
     <template #note>

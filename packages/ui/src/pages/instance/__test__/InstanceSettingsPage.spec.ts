@@ -448,7 +448,7 @@ describe('instance Settings', () => {
 
       expect(words(lastLine)).toBe('Firmware Auto-Update is an Instance Setting too. It is switched on the Firmware page.')
       expect(lastLine?.querySelector('a')?.getAttribute('href')).toBe('/instance/firmware')
-      expect(screen.getByRole('main').getByRole('switch').elements()).toEqual([])
+      expect(screen.getByRole('main').getByRole('switch', { name: 'Firmware Auto-Update' }).elements()).toEqual([])
     })
   })
 
@@ -460,7 +460,7 @@ describe('instance Settings', () => {
       await expect.element(screen.getByText('Values for this whole Instance. Changes save as you make them.')).toBeVisible()
     })
 
-    it.for(['alert-rules', 'notifications', 'retention', 'fixed'])('has a section that answers to #%s', async (fragment) => {
+    it.for(['alert-rules', 'notifications', 'retention', 'mcp-server', 'fixed'])('has a section that answers to #%s', async (fragment) => {
       fakeSettings()
       await mountSettings({ at: `/instance/settings#${fragment}` })
 
