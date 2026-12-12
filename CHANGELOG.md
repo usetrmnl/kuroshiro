@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.27.0](https://github.com/usetrmnl/kuroshiro/compare/kuroshiro-v0.26.0...kuroshiro-v0.27.0) (2026-12-12)
+
+
+### Features
+
+* **api:** MCP Server at /mcp behind an Instance Setting, with five Plugin tools ([#1817](https://github.com/usetrmnl/kuroshiro/issues/1817)) ([f3cb718](https://github.com/usetrmnl/kuroshiro/commit/f3cb718088654f9faadc96a2c9c63e3e5a9bd689))
+* **api:** render-plugin MCP tool answers a draft's PNG or its Liquid error ([#1819](https://github.com/usetrmnl/kuroshiro/issues/1819)) ([9bc0ea1](https://github.com/usetrmnl/kuroshiro/commit/9bc0ea1af661ca6ee19d2d7d30ca280cb50314b7))
+* **ui:** the MCP Server row on Instance Settings, with the address and a client configuration to copy ([#1820](https://github.com/usetrmnl/kuroshiro/issues/1820)) ([1857975](https://github.com/usetrmnl/kuroshiro/commit/1857975ed61351237e410f0dc2685b04999e4240))
+
 ## [0.26.0](https://github.com/usetrmnl/kuroshiro/compare/kuroshiro-v0.25.0...kuroshiro-v0.26.0) (2026-11-25)
 
 
