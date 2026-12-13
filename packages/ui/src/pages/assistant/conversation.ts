@@ -4,15 +4,22 @@ import { useChat } from '@ai-sdk/vue'
 import { DefaultChatTransport } from 'ai'
 import { computed, effectScope, getCurrentInstance } from 'vue'
 import { streamAssistantTurn } from '@/api/assistant'
+import { keptRenderImages, withoutRenderImages } from './toolCalls'
 
 function startConversation() {
   const chat = useChat<UIMessage>({
-    transport: new DefaultChatTransport({ fetch: (_address, init) => streamAssistantTurn(init ?? {}) }),
+    transport: new DefaultChatTransport({
+      fetch: (_address, init) => streamAssistantTurn(init ?? {}),
+      prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: withoutRenderImages(messages) } }),
+    }),
   })
+  const renderImages = keptRenderImages()
   const running = computed(() => chat.status.value === 'submitted' || chat.status.value === 'streaming')
 
   return {
     messages: chat.messages,
+    /** The address of the image a render answered, the same one for as long as the conversation lasts. */
+    renderImageOf: renderImages.of,
     /** A turn is under way: sent and not yet answered, or being answered. */
     running,
     /** Why the last turn ended without an answer, in the provider's or the API client's words. */
@@ -32,6 +39,7 @@ function startConversation() {
       await chat.stop()
       chat.clearError()
       chat.messages.value = []
+      renderImages.forget()
     },
   }
 }

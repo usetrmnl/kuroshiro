@@ -64,7 +64,7 @@ A textarea named "Message to the Assistant", placeholder "Ask for a Plugin, or f
 
 ### What is kept
 
-The conversation lives in the browser tab's memory. It survives a visit to another page and back, and a turn that was running goes on meanwhile; a reload ends it. Nothing is stored by the API: every turn sends the whole conversation.
+The conversation lives in the browser tab's memory. It survives a visit to another page and back, and a turn that was running goes on meanwhile; a reload ends it. Nothing is stored by the API: every turn sends the whole conversation, without the image of any render: the API tells the model only that it rendered.
 
 ### States
 
