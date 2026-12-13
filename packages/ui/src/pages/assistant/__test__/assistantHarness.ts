@@ -1,4 +1,4 @@
-import type { UIMessage, UIMessageChunk } from 'ai'
+import type { FinishReason, UIMessage, UIMessageChunk } from 'ai'
 import { createUIMessageStreamResponse } from 'ai'
 import { http } from 'msw'
 import { expect } from 'vitest'
@@ -36,14 +36,30 @@ export const RENDERED = {
   mediaType: 'image/svg+xml',
 }
 
+/** A model's reasoning, which the page does not show. */
+export function reasoned(text: string): UIMessageChunk[] {
+  const id = `reasoning-${text.length}`
+  return [{ type: 'reasoning-start', id }, { type: 'reasoning-delta', id, delta: text }, { type: 'reasoning-end', id }]
+}
+
+/** The end of an answer as the API sends it: `tool-calls` is a turn that reached the step limit. Last in an answer, it stands in for the "stop" every other answer ends with. */
+export function ended(finishReason: FinishReason): UIMessageChunk[] {
+  return [{ type: 'finish-step' }, { type: 'finish', finishReason }]
+}
+
 const OPENING: UIMessageChunk[] = [{ type: 'start' }, { type: 'start-step' }]
-const ENDING: UIMessageChunk[] = [{ type: 'finish-step' }, { type: 'finish' }]
+
+const withItsEnd = (answer: UIMessageChunk[]) => answer.some(chunk => chunk.type === 'finish') ? answer : [...answer, ...ended('stop')]
 
 interface HeldTurn {
   /** Puts more of the answer on the stream, which stays open, once the turn's request has arrived. */
   say: (...chunks: UIMessageChunk[][]) => Promise<void>
   /** Ends the answer as a turn that finished. */
   finish: () => Promise<void>
+  /** Closes the stream with no `finish`, as a proxy that cuts the answer short does. */
+  cutShort: () => Promise<void>
+  /** Breaks the connection under the answer. */
+  breakConnection: () => Promise<void>
 }
 
 /**
@@ -68,7 +84,7 @@ export function fakeAssistant(...answers: UIMessageChunk[][][]) {
           return
         }
         const answer = waiting.shift() ?? [said('Done.')]
-        ;[...answer.flat(), ...ENDING].forEach(chunk => controller.enqueue(chunk))
+        withItsEnd(answer.flat()).forEach(chunk => controller.enqueue(chunk))
         controller.close()
       },
     })
@@ -89,9 +105,11 @@ export function fakeAssistant(...answers: UIMessageChunk[][][]) {
         },
         finish: async () => {
           const stream = await held
-          ENDING.forEach(chunk => stream.enqueue(chunk))
+          ended('stop').forEach(chunk => stream.enqueue(chunk))
           stream.close()
         },
+        cutShort: async () => (await held).close(),
+        breakConnection: async () => (await held).error(new Error('The connection broke.')),
       }
     },
   }

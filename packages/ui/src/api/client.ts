@@ -153,15 +153,42 @@ export async function apiSendForImageWithHeaders(method: WriteMethod, path: stri
   return response.ok ? { blob: await response.blob(), headers: response.headers } : answerOf(response)
 }
 
+function isEventStream(headers: Headers) {
+  return /^\s*text\/event-stream\b/i.test(headers.get('Content-Type') ?? '')
+}
+
+/** `body` as it arrives, where a connection that breaks under it is a `ServerUnreachable` unless `signal` aborted the request. */
+function unreachableWhenBroken(body: ReadableStream<Uint8Array>, signal?: AbortSignal | null) {
+  const reader = body.getReader()
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await reader.read().catch((error: unknown) => {
+        throw signal?.aborted ? error : new ServerUnreachable()
+      })
+      if (done)
+        controller.close()
+      else
+        controller.enqueue(value)
+    },
+    cancel: reason => reader.cancel(reason),
+  })
+}
+
 /**
- * Sends to `/api/{path}` for an answer that is read as it arrives. A refusal still comes in the error envelope,
+ * Sends to `/api/{path}` for an event stream that is read as it arrives. A refusal still comes in the error envelope,
  * and a request its `signal` aborted rejects as the browser rejects it, so the caller can tell a stop from a failure.
+ * A 200 that is not an event stream, such as an auth proxy's sign-in page, is a `ServerUnreachable` as it is for
+ * {@link apiGet}, and so is a connection that breaks while the answer is read.
  */
 export async function apiSendForStream(path: string, init: RequestInit): Promise<Response> {
   const response = await fetch(apiAddress(path), init).catch((error: unknown) => {
     throw init.signal?.aborted ? error : new ServerUnreachable()
   })
-  return response.ok ? response : answerOf<Response>(response)
+  if (!response.ok)
+    return answerOf<Response>(response)
+  if (!isEventStream(response.headers) || !response.body)
+    throw new ServerUnreachable()
+  return new Response(unreachableWhenBroken(response.body, init.signal), response)
 }
 
 /** The name a `Content-Disposition: attachment` header gives the download, from its `filename*` or, absent that, its `filename`. */
