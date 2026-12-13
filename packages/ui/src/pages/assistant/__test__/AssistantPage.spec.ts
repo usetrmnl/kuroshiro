@@ -7,7 +7,7 @@ import { fakeShellReads, mountApp } from '@/testing/app'
 import { buildInstanceFacts } from '@/testing/fixtures/instance'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { EXAMPLE_PROMPTS } from '../assistantWording'
-import { ask, called, calling, fakeAssistant, input, mountAssistant, refused, RENDERED, said, spoken, toolCalls } from './assistantHarness'
+import { announced, ask, called, calling, fakeAssistant, input, mountAssistant, refused, RENDERED, said, spoken, toolCalls } from './assistantHarness'
 
 const WEATHER = { id: 'weather', name: 'Morning weather' }
 
@@ -136,6 +136,136 @@ describe('the Assistant page', () => {
       await expect.poll(() => spoken(screen)[1]).toBe('Assistant First, Stopped while rendering this Plugin')
       expect(screen.getByText('The Assistant is working').query()).toBeNull()
       expect(screen.getByRole('alert').query()).toBeNull()
+    })
+  })
+
+  describe('the focus', () => {
+    it('is in the input after "Send"', async () => {
+      fakeAssistant()
+      const screen = await mountAssistant()
+
+      await ask(screen, 'Hello')
+
+      await expect.element(screen.getByText('Done.')).toBeVisible()
+      await expect.element(input(screen)).toHaveFocus()
+    })
+
+    it('is in the input after "Stop", by mouse and by keyboard', async () => {
+      const faked = fakeAssistant()
+      faked.hold()
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+
+      await screen.getByRole('button', { name: 'Stop' }).click()
+
+      await expect.element(screen.getByRole('button', { name: 'Send' })).toBeVisible()
+      await expect.element(input(screen)).toHaveFocus()
+
+      faked.hold()
+      await ask(screen, 'Hello again')
+      await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible()
+      await userEvent.keyboard('{Tab}{Enter}')
+
+      await expect.element(screen.getByRole('button', { name: 'Send' })).toBeVisible()
+      await expect.element(input(screen)).toHaveFocus()
+    })
+
+    it('moves to the input when a turn ends while "Stop" has it', async () => {
+      const faked = fakeAssistant()
+      const turn = faked.hold()
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+      await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible()
+      await userEvent.keyboard('{Tab}')
+      await expect.element(screen.getByRole('button', { name: 'Stop' })).toHaveFocus()
+
+      await turn.finish()
+
+      await expect.element(screen.getByRole('button', { name: 'Send' })).toBeVisible()
+      await expect.element(input(screen)).toHaveFocus()
+    })
+
+    it('stays where the admin put it when a turn ends', async () => {
+      const faked = fakeAssistant()
+      const turn = faked.hold()
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+      await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible()
+      screen.getByRole('button', { name: 'New conversation' }).element().focus()
+
+      await turn.finish()
+
+      await expect.element(screen.getByRole('button', { name: 'Send' })).toBeVisible()
+      await expect.element(screen.getByRole('button', { name: 'New conversation' })).toHaveFocus()
+    })
+  })
+
+  describe('how a turn ended, for a screen reader', () => {
+    it('says nothing before a turn and while one runs', async () => {
+      const faked = fakeAssistant()
+      faked.hold()
+      const screen = await mountAssistant()
+      expect(announced(screen)).toBe('')
+
+      await ask(screen, 'Hello')
+
+      await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible()
+      expect(announced(screen)).toBe('')
+    })
+
+    it('says that the Assistant answered, in a status region that holds none of the reply', async () => {
+      fakeAssistant([said('Two Plugins.')])
+      const screen = await mountAssistant()
+
+      await ask(screen, 'How many Plugins do I have?')
+
+      await expect.element(screen.getByRole('status').filter({ hasText: 'The Assistant answered.' })).toBeInTheDocument()
+      expect(announced(screen)).toBe('The Assistant answered.')
+      expect(screen.getByText('Two Plugins.').element().closest('[role=status], [aria-live]')).toBeNull()
+    })
+
+    it('says that the turn was stopped', async () => {
+      const faked = fakeAssistant()
+      faked.hold()
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+
+      await screen.getByRole('button', { name: 'Stop' }).click()
+
+      await expect.poll(() => announced(screen)).toBe('The Assistant was stopped.')
+    })
+
+    it('says that the turn failed', async () => {
+      fakeAssistant([said('Let me look.'), [{ type: 'error', errorText: 'Rate limit reached.' }]])
+      const screen = await mountAssistant()
+
+      await ask(screen, 'Hello')
+
+      await expect.poll(() => announced(screen)).toBe('The Assistant did not answer.')
+    })
+
+    it('says that the turn failed when the server does not answer', async () => {
+      fakeShellReads({ instance: buildInstanceFacts({ assistantEnabled: true }) })
+      const screen = await mountAssistant()
+
+      await ask(screen, 'Hello')
+
+      await expect.poll(() => announced(screen)).toBe('The Assistant did not answer.')
+    })
+
+    it('says it again for the next turn, and nothing once the conversation is started over', async () => {
+      const faked = fakeAssistant()
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+      await expect.poll(() => announced(screen)).toBe('The Assistant answered.')
+
+      faked.hold()
+      await ask(screen, 'Hello again')
+      await expect.poll(() => announced(screen)).toBe('')
+      await screen.getByRole('button', { name: 'New conversation' }).click()
+
+      await expect.element(screen.getByRole('heading', { name: 'Try one of these' })).toBeVisible()
+      expect(announced(screen)).toBe('')
     })
   })
 

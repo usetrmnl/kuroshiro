@@ -1,3 +1,5 @@
+import type { TurnEnding } from './conversation'
+
 /** What an empty conversation offers. Pressing one fills the input; nothing is sent until the admin sends it. */
 export const EXAMPLE_PROMPTS = [
   'List my Plugins and say what each one shows.',
@@ -8,3 +10,10 @@ export const EXAMPLE_PROMPTS = [
 export const WHAT_THE_ASSISTANT_DOES = 'It lists and reads your Plugins, creates and changes them, reads the data a Template can see and renders a Template to the image a Device would receive. It does not delete anything and does not touch Devices or Screens.'
 
 export const WRITES_ARE_NOT_CONFIRMED = 'A change it makes to a Plugin is saved at once, without asking, and there is no undo.'
+
+/** What a screen reader is told when a turn ends: the reply itself is not read out as it streams in. */
+export const TURN_ENDED: Record<TurnEnding, string> = {
+  answered: 'The Assistant answered.',
+  stopped: 'The Assistant was stopped.',
+  failed: 'The Assistant did not answer.',
+}

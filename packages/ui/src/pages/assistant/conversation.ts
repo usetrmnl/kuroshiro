@@ -2,12 +2,18 @@ import type { UIMessage } from 'ai'
 import type { App } from 'vue'
 import { useChat } from '@ai-sdk/vue'
 import { DefaultChatTransport } from 'ai'
-import { computed, effectScope, getCurrentInstance } from 'vue'
+import { computed, effectScope, getCurrentInstance, ref } from 'vue'
 import { streamAssistantTurn } from '@/api/assistant'
 
+export type TurnEnding = 'answered' | 'stopped' | 'failed'
+
 function startConversation() {
+  const lastEnding = ref<TurnEnding>()
   const chat = useChat<UIMessage>({
     transport: new DefaultChatTransport({ fetch: (_address, init) => streamAssistantTurn(init ?? {}) }),
+    onFinish({ isAbort, isError }) {
+      lastEnding.value = isAbort ? 'stopped' : isError ? 'failed' : 'answered'
+    },
   })
   const running = computed(() => chat.status.value === 'submitted' || chat.status.value === 'streaming')
 
@@ -15,6 +21,8 @@ function startConversation() {
     messages: chat.messages,
     /** A turn is under way: sent and not yet answered, or being answered. */
     running,
+    /** How the last turn ended. Nothing while a turn runs, and nothing in a conversation that holds no message. */
+    ended: computed(() => (running.value || chat.messages.value.length === 0 ? undefined : lastEnding.value)),
     /** Why the last turn ended without an answer, in the provider's or the API client's words. */
     failure: computed(() => chat.error.value?.message),
     send(text: string) {

@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import Button from '@/components/Button.vue'
 import Notice from '@/components/Notice.vue'
 import Textarea from '@/components/Textarea.vue'
 import LoadingLine from '@/patterns/LoadingLine.vue'
 import AssistantMessage from './AssistantMessage.vue'
-import { EXAMPLE_PROMPTS, WHAT_THE_ASSISTANT_DOES, WRITES_ARE_NOT_CONFIRMED } from './assistantWording'
+import { EXAMPLE_PROMPTS, TURN_ENDED, WHAT_THE_ASSISTANT_DOES, WRITES_ARE_NOT_CONFIRMED } from './assistantWording'
 import { useConversation } from './conversation'
 import { useFollowNewest } from './followNewest'
 import { pluginNamesIn, repeatable, toolCallsIn } from './toolCalls'
 
 const conversation = useConversation()
-const { messages, running, failure } = conversation
+const { messages, running, failure, ended } = conversation
 
 const pluginNames = computed(() => pluginNamesIn(toolCallsIn(messages.value)))
 const lastMessage = computed(() => messages.value.at(-1))
@@ -25,12 +25,30 @@ const composer = useTemplateRef('composer')
 const focusInput = () => composer.value?.querySelector('textarea')?.focus()
 
 function send() {
+  focusInput()
   const text = entered.value.trim()
   if (running.value || !text)
-    return focusInput()
+    return
   conversation.send(text)
   entered.value = ''
 }
+
+function stop() {
+  conversation.stop()
+  focusInput()
+}
+
+/*
+"Stop" and "Send" take each other's place, so the one that has the focus leaves the page with it when a turn
+starts or ends. Whether the composer has the focus is read before the page is rendered again, while it still
+does.
+*/
+watch(running, async () => {
+  if (!composer.value?.contains(document.activeElement))
+    return
+  await nextTick()
+  focusInput()
+})
 
 /** Enter sends and Shift+Enter is a new line. Enter that only confirms a composed character (an IME) does neither. */
 function sendOnEnter(event: KeyboardEvent) {
@@ -80,6 +98,9 @@ defineExpose({ startOver })
     <LoadingLine class="working" :shown="running">
       The Assistant is working
     </LoadingLine>
+    <p class="turn-ended visually-hidden" role="status">
+      {{ ended ? TURN_ENDED[ended] : '' }}
+    </p>
     <Notice
       v-if="failure"
       class="failed"
@@ -102,7 +123,7 @@ defineExpose({ startOver })
       <p class="hint">
         Enter sends, Shift and Enter starts a new line.
       </p>
-      <Button v-if="running" @click="conversation.stop">
+      <Button v-if="running" @click="stop">
         Stop
       </Button>
       <Button v-else variant="primary" type="submit">
