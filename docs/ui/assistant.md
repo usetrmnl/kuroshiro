@@ -16,7 +16,7 @@ The bar has the entry "Assistant" between "Plugins" and "Instance", and the phon
 
 The page is for one thing: asking for a Plugin, or for a change to one, and seeing what was done.
 
-Title line "Assistant", with the plain button "New conversation" at its right. Under it, on the heavy rule, the conversation; at its end the line of a running turn and a failed turn's notice; under it the composer. The composer sticks to the foot of the window, above the bottom tabs on a phone, so it stays in reach under a long conversation. While the admin is at the end of the page it follows what arrives; once they scroll up it stays where they put it.
+Title line "Assistant", with the plain button "New conversation" at its right. Under it, on the heavy rule, the conversation; at its end the line of a running turn, a closing note and a failed turn's notice; under it the composer. The composer sticks to the foot of the window, above the bottom tabs on a phone, so it stays in reach under a long conversation. While the admin is at the end of the page it follows what arrives; once they scroll up it stays where they put it.
 
 ### An empty conversation
 
@@ -62,6 +62,17 @@ A textarea named "Message to the Assistant", placeholder "Ask for a Plugin, or f
 - **"Stop"** ends the turn: the request is aborted, which ends the provider's request. What had arrived stays. A tool call it cut off stays in the conversation as "Stopped while …" and is left out of what the model is sent on the next turn.
 - **"New conversation"** ends a running turn, empties the conversation and gives the input the focus. It asks nothing.
 
+### A closing note
+
+A turn that ended by itself and left no reply to read gets one soft line under it, in a live region. It goes with the next message, with "Try again" and with "New conversation".
+
+| The turn | Says |
+|---|---|
+| Took all of its 20 steps and ended the last on a tool call | "It stopped after 20 steps. Send a message to let it go on." |
+| Ended with nothing to show: the model answered nothing, or only reasoned | "It ended its turn without a reply. Send a message to ask again." |
+
+A turn that replied, one the admin stopped and one that failed get no note.
+
 ### What is kept
 
 The conversation lives in the browser tab's memory. It survives a visit to another page and back, with a message that was typed and not sent, and a turn that was running goes on meanwhile; a reload ends it. Nothing is stored by the API: every turn sends the whole conversation.
@@ -72,7 +83,18 @@ The conversation lives in the browser tab's memory. It survives a visit to anoth
 |---|---|
 | The Instance facts are loading or failed | The title line, then the loading line "Loading the Assistant" or the notice "Could not load the Assistant." |
 | The Assistant is off | The empty state "The Assistant is off": "It is on once a base URL and a model are set for its provider." with the button "Set up the Assistant", which opens Instance Settings at `#assistant`. No "New conversation" and no composer. |
-| A turn failed | The notice "The Assistant did not answer." with the reason and "Try again", under what had arrived. The reason is the provider's own words when the provider refused, and otherwise what the API client words: "Kuroshiro's server is not answering." "Try again" asks for the answer again, and is there only while the failed turn made no tool call: asking again runs the turn from its start, and a Plugin it had created would be created a second time. After such a turn the admin goes on with a new message. |
+| A turn failed | The notice "The Assistant did not answer." with the reason and "Try again", under what had arrived. The reason is the provider's own words when the provider refused, and otherwise what the API client words. "Try again" asks for the answer again, and is there only while the failed turn made no tool call: asking again runs the turn from its start, and a Plugin it had created would be created a second time. After such a turn the admin goes on with a new message. |
+
+A failed turn's reason:
+
+| What happened | Reason |
+|---|---|
+| The provider refused, dropped the answer or did not answer in time | The provider's own words, or the API's for a provider that said nothing |
+| The server did not answer, something else answered a 200 in its place (a proxy's sign-in page), or the connection broke under the answer | "Kuroshiro's server is not answering." |
+| The answer ended before it was finished | "The answer broke off before it was finished." A tool call it left without its answer reads "Stopped while …", as after any failed turn. |
+| The Assistant was turned off meanwhile (the chat route answers 404) | "The Assistant has been turned off." The Instance facts are read again, so the page turns to "The Assistant is off" and the navigation entry goes; the notice is what the conversation shows should the facts still say it is on. |
+| The conversation is larger than the API accepts (413) | "The conversation has grown too large to send." with "New conversation" in place of "Try again", which could never work: every turn sends the whole conversation. |
+| Any other refusal of the API | What the API client words for its code |
 
 Nothing on the page is red.
 
@@ -98,7 +120,7 @@ None to the inventory. The page's own parts are the message, the tool call line 
 
 ## What it asks of the admin API
 
-`POST /api/assistant/chat`, which answers the AI SDK's UI message stream and is the one route whose body and answer are not types of `kuroshiro-shared` (ADR-0081), and `assistantEnabled` in the Instance facts. Both exist.
+`POST /api/assistant/chat`, which answers the AI SDK's UI message stream and is the one route whose body and answer are not types of `kuroshiro-shared` (ADR-0081), and `assistantEnabled` in the Instance facts. Both exist. The step limit a closing note names is `ASSISTANT_STEP_LIMIT` of `kuroshiro-shared`, which the API stops at.
 
 ## Open points
 

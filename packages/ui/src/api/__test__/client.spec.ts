@@ -2,7 +2,7 @@ import type { InstanceFacts } from 'kuroshiro-shared'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
-import { apiDownloadChecked, apiGet, apiSend, apiSendForImage, deviceImageUrl, fieldErrorsOf, imageUrl, isRefusal, isUnreachable } from '../client'
+import { apiDownloadChecked, apiGet, apiSend, apiSendForImage, apiSendForStream, deviceImageUrl, fieldErrorsOf, imageUrl, isRefusal, isUnreachable } from '../client'
 
 const failureOf = (request: Promise<unknown>) => request.then(() => undefined, (error: unknown) => error)
 
@@ -165,6 +165,58 @@ describe('the API client', () => {
 
     expect(isUnreachable(await failureOf(apiDownloadChecked('config/export')))).toBe(true)
     expect(clicked).toEqual([])
+  })
+
+  describe('an answer read as it arrives', () => {
+    const eventStream = (start: (controller: ReadableStreamDefaultController<Uint8Array>) => void) =>
+      new HttpResponse(new ReadableStream<Uint8Array>({ start }), { headers: { 'Content-Type': 'text/event-stream' } })
+
+    it('answers the event stream as the server sends it', async () => {
+      api.use(http.post(apiUrl('assistant/chat'), () => eventStream((controller) => {
+        controller.enqueue(new TextEncoder().encode('data: {"type":"start"}\n\n'))
+        controller.close()
+      })))
+
+      const response = await apiSendForStream('assistant/chat', { method: 'POST' })
+
+      expect(await response.text()).toBe('data: {"type":"start"}\n\n')
+    })
+
+    it('rejects with the refusal the server answers', async () => {
+      api.use(http.post(apiUrl('assistant/chat'), () => apiErrorResponse({ statusCode: 404, code: 'not-found' })))
+
+      expect(isRefusal(await failureOf(apiSendForStream('assistant/chat', { method: 'POST' })), 'not-found')).toBe(true)
+    })
+
+    it('takes a 200 that is not an event stream, such as a sign-in page, for a server that is not answering', async () => {
+      api.use(http.post(apiUrl('assistant/chat'), () => new HttpResponse('<h1>Sign in</h1>', { headers: { 'content-type': 'text/html' } })))
+
+      expect(isUnreachable(await failureOf(apiSendForStream('assistant/chat', { method: 'POST' })))).toBe(true)
+    })
+
+    it('takes a connection that breaks under the stream for a server that is not answering', async () => {
+      let breakConnection = () => {}
+      api.use(http.post(apiUrl('assistant/chat'), () => eventStream((controller) => {
+        controller.enqueue(new TextEncoder().encode('data: {"type":"start"}\n\n'))
+        breakConnection = () => controller.error(new Error('The connection broke.'))
+      })))
+      const reader = (await apiSendForStream('assistant/chat', { method: 'POST' })).body!.getReader()
+      await reader.read()
+
+      breakConnection()
+
+      expect(isUnreachable(await failureOf(reader.read()))).toBe(true)
+    })
+
+    it('rejects as the browser does when the request was aborted', async () => {
+      const stopped = new AbortController()
+      stopped.abort()
+
+      const failure = await failureOf(apiSendForStream('assistant/chat', { method: 'POST', signal: stopped.signal }))
+
+      expect(isUnreachable(failure)).toBe(false)
+      expect((failure as Error).name).toBe('AbortError')
+    })
   })
 
   it('turns the root-relative image path of a read into an address under the document base', () => {
