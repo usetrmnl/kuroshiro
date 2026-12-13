@@ -11,6 +11,9 @@ const fallbacks: InstanceSettingsFallbacks = {
   deviceLogRetentionDays: { value: 14, source: 'env' },
   firmwareAutoUpdate: { value: false, source: 'default' },
   mcpEnabled: { value: false, source: 'default' },
+  assistantBaseUrl: { value: null, source: 'default' },
+  assistantModel: { value: 'llama3', source: 'env' },
+  assistantApiKey: { value: null, source: 'default' },
 }
 
 describe('toInstanceSettingsResponse', () => {
@@ -24,6 +27,9 @@ describe('toInstanceSettingsResponse', () => {
       deviceLogRetentionDays: { override: null, value: 14, fallbackSource: 'env', fallbackValue: 14 },
       firmwareAutoUpdate: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
       mcpEnabled: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
+      assistantBaseUrl: { override: null, value: null, fallbackSource: 'default', fallbackValue: null },
+      assistantModel: { override: null, value: 'llama3', fallbackSource: 'env', fallbackValue: 'llama3' },
+      assistantApiKey: { override: null, value: null, fallbackSource: 'default', fallbackValue: null },
     })
   })
 
@@ -61,7 +67,10 @@ describe('toInstanceSettingsResponse', () => {
       + '"alertRetentionDays":{"override":null,"value":90,"fallbackSource":"default","fallbackValue":90},'
       + '"deviceLogRetentionDays":{"override":null,"value":14,"fallbackSource":"env","fallbackValue":14},'
       + '"firmwareAutoUpdate":{"override":null,"value":false,"fallbackSource":"default","fallbackValue":false},'
-      + '"mcpEnabled":{"override":null,"value":false,"fallbackSource":"default","fallbackValue":false}}',
+      + '"mcpEnabled":{"override":null,"value":false,"fallbackSource":"default","fallbackValue":false},'
+      + '"assistantBaseUrl":{"override":null,"value":null,"fallbackSource":"default","fallbackValue":null},'
+      + '"assistantModel":{"override":null,"value":"llama3","fallbackSource":"env","fallbackValue":"llama3"},'
+      + '"assistantApiKey":{"override":null,"value":null,"fallbackSource":"default","fallbackValue":null}}',
     )
   })
 })

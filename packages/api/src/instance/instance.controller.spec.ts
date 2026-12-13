@@ -4,6 +4,7 @@ import process from 'node:process'
 import { ConfigService } from '@nestjs/config'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import config from '../config/config.js'
+import { InstanceSettingsService } from '../settings/instance-settings.service.js'
 import { createHttpTestApp } from '../test/httpApp.js'
 import { UPLOAD_LIMITS } from '../uploads/upload-limits.js'
 import { InstanceTimeZone } from './instance-time-zone.js'
@@ -14,6 +15,7 @@ const ENV_KEYS = ['KUROSHIRO_API_URL', 'KUROSHIRO_DEMO_MODE', 'KUROSHIRO_APPRISE
 describe('gET /api/instance', () => {
   const originalEnv = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]))
   let http: HttpTestApp
+  let assistantEnabled = false
 
   async function readFacts(env: Record<string, string> = {}): Promise<{ facts: InstanceFacts, raw: string }> {
     Object.assign(process.env, env)
@@ -26,7 +28,7 @@ describe('gET /api/instance', () => {
   beforeAll(async () => {
     http = await createHttpTestApp({
       controllers: [InstanceController],
-      providers: [{ provide: InstanceTimeZone, useValue: Object.assign(new InstanceTimeZone(), { name: 'Asia/Tokyo' }) }, { provide: ConfigService, useValue: { get: (key: string) => config()[key as 'alerts'], getOrThrow: (key: string) => config()[key as 'alerts'] } }],
+      providers: [{ provide: InstanceSettingsService, useValue: { resolveAssistantEnabled: async () => assistantEnabled } }, { provide: InstanceTimeZone, useValue: Object.assign(new InstanceTimeZone(), { name: 'Asia/Tokyo' }) }, { provide: ConfigService, useValue: { get: (key: string) => config()[key as 'alerts'], getOrThrow: (key: string) => config()[key as 'alerts'] } }],
     })
   })
 
@@ -43,9 +45,16 @@ describe('gET /api/instance', () => {
     await http.app.close()
   })
 
+  it('says whether the Assistant is on', async () => {
+    assistantEnabled = true
+    expect((await readFacts()).facts.assistantEnabled).toBe(true)
+    assistantEnabled = false
+    expect((await readFacts()).facts.assistantEnabled).toBe(false)
+  })
+
   it('answers every key of the Instance facts', async () => {
     const { facts } = await readFacts({ KUROSHIRO_API_URL: 'http://192.168.1.20:3000', KUROSHIRO_DEMO_MODE: 'true' })
-    expect(Object.keys(facts).sort()).toEqual(['adminPasswordSet', 'demoMode', 'limits', 'notifications', 'serverUrl', 'serverUrlIsLoopback', 'timezone', 'version'])
+    expect(Object.keys(facts).sort()).toEqual(['adminPasswordSet', 'assistantEnabled', 'demoMode', 'limits', 'notifications', 'serverUrl', 'serverUrlIsLoopback', 'timezone', 'version'])
     expect(facts).toMatchObject({
       serverUrl: 'http://192.168.1.20:3000',
       serverUrlIsLoopback: false,

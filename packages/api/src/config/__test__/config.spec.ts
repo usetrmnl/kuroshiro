@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import config, { unknownEnvVarWarnings } from '../config.js'
 
 const ENV_KEYS = [
+  'KUROSHIRO_ASSISTANT_BASE_URL',
+  'KUROSHIRO_ASSISTANT_MODEL',
+  'KUROSHIRO_ASSISTANT_API_KEY',
   'KUROSHIRO_PORT',
   'KUROSHIRO_API_URL',
   'KUROSHIRO_DEMO_MODE',
@@ -67,6 +70,7 @@ describe('config', () => {
         sweepCron: '*/5 * * * *',
       },
       mcp: { enabled: false, enabledSource: 'default' },
+      assistant: { assistantBaseUrl: null, assistantBaseUrlSource: 'default', assistantModel: null, assistantModelSource: 'default', assistantApiKey: null, assistantApiKeySource: 'default' },
       retention: {
         alertRetentionDays: 90,
         alertRetentionDaysSource: 'default',
@@ -93,6 +97,9 @@ describe('config', () => {
     process.env.KUROSHIRO_ALERT_REMINDER_HOURS = '24'
     process.env.KUROSHIRO_ALERT_RETENTION_DAYS = '120'
     process.env.KUROSHIRO_MCP_ENABLED = 'true'
+    process.env.KUROSHIRO_ASSISTANT_BASE_URL = 'http://ollama:11434/v1'
+    process.env.KUROSHIRO_ASSISTANT_MODEL = ' llama3 '
+    process.env.KUROSHIRO_ASSISTANT_API_KEY = 'sk-test'
     process.env.KUROSHIRO_DEVICE_LOG_RETENTION_DAYS = '14'
     process.env.KUROSHIRO_ALERT_SWEEP_CRON = '*/5 * * * * *'
     process.env.KUROSHIRO_RENDER_ALLOWED_HOSTS = 'homeassistant.local, 192.168.1.0/24'
@@ -123,6 +130,7 @@ describe('config', () => {
         sweepCron: '*/5 * * * * *',
       },
       mcp: { enabled: true, enabledSource: 'env' },
+      assistant: { assistantBaseUrl: 'http://ollama:11434/v1', assistantBaseUrlSource: 'env', assistantModel: 'llama3', assistantModelSource: 'env', assistantApiKey: 'sk-test', assistantApiKeySource: 'env' },
       retention: {
         alertRetentionDays: 120,
         alertRetentionDaysSource: 'env',

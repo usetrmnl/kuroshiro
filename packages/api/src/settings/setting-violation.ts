@@ -1,5 +1,9 @@
-import type { BooleanSettingKey, SettingKey } from 'kuroshiro-shared'
-import { BOOLEAN_SETTING_KEYS, SETTING_BOUNDS } from 'kuroshiro-shared'
+import type { BooleanSettingKey, SettingKey, TextSettingKey } from 'kuroshiro-shared'
+import { BOOLEAN_SETTING_KEYS, MAX_TEXT_SETTING_LENGTH, SETTING_BOUNDS, TEXT_SETTING_KEYS } from 'kuroshiro-shared'
+
+function isTextSettingKey(key: string): key is TextSettingKey {
+  return (TEXT_SETTING_KEYS as readonly string[]).includes(key)
+}
 
 function isBooleanSettingKey(key: SettingKey | BooleanSettingKey): key is BooleanSettingKey {
   return (BOOLEAN_SETTING_KEYS as readonly string[]).includes(key)
@@ -10,7 +14,10 @@ function isBooleanSettingKey(key: SettingKey | BooleanSettingKey): key is Boolea
  * same rule `UpdateInstanceSettingsDto`'s decorators enforce, read from `SETTING_BOUNDS` rather
  * than a copy, so the Configuration Import and `PATCH /api/settings` can never disagree.
  */
-export function settingViolation(key: SettingKey | BooleanSettingKey, value: unknown): string | null {
+export function settingViolation(key: SettingKey | BooleanSettingKey | TextSettingKey, value: unknown): string | null {
+  if (isTextSettingKey(key)) {
+    return typeof value === 'string' && value.length <= MAX_TEXT_SETTING_LENGTH ? null : `${key} must be text of at most ${MAX_TEXT_SETTING_LENGTH} characters`
+  }
   if (isBooleanSettingKey(key)) {
     return typeof value === 'boolean' ? null : `${key} must be a boolean, not ${JSON.stringify(value)}`
   }

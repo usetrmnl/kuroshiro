@@ -28,7 +28,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import AdmZip from 'adm-zip'
 import * as yaml from 'js-yaml'
-import { BOOLEAN_SETTING_KEYS, CONFIGURATION_REDACTION_SENTINEL, SETTING_KEYS } from 'kuroshiro-shared'
+import { BOOLEAN_SETTING_KEYS, CONFIGURATION_REDACTION_SENTINEL, SETTING_KEYS, TEXT_SETTING_KEYS } from 'kuroshiro-shared'
 import { QueryFailedError } from 'typeorm'
 import { DeviceGroup } from '../../device-groups/device-group.entity.js'
 import { DeviceModelsService } from '../../device-models/device-models.service.js'
@@ -391,11 +391,16 @@ export class ConfigurationImportService {
       row[key] = entry[key] ?? null
     for (const key of BOOLEAN_SETTING_KEYS)
       row[key] = entry[key] ?? null
+    for (const key of TEXT_SETTING_KEYS) {
+      // A Redacted Archive carries the sentinel for the API key: the target keeps the key it has (ADR-0028).
+      if (entry[key] !== CONFIGURATION_REDACTION_SENTINEL)
+        row[key] = entry[key] ?? null
+    }
     await repo.save(row)
   }
 
   private assertSettingsWithinBounds(entry: InstanceSettingsManifestEntry): void {
-    for (const key of [...SETTING_KEYS, ...BOOLEAN_SETTING_KEYS]) {
+    for (const key of [...SETTING_KEYS, ...BOOLEAN_SETTING_KEYS, ...TEXT_SETTING_KEYS]) {
       const value = entry[key]
       if (value === undefined || value === null) {
         continue

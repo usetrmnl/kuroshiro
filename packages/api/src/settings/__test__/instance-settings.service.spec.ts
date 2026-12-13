@@ -1,5 +1,6 @@
 import type { ConfigService } from '@nestjs/config'
 import type { InstanceSettings } from '../entities/instance-settings.entity.js'
+import { CONFIGURATION_REDACTION_SENTINEL as SENTINEL } from 'kuroshiro-shared'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { asRepository, createMockRepository } from '../../test/mockRepository.js'
 import { InstanceSettingsService } from '../instance-settings.service.js'
@@ -22,11 +23,12 @@ const DEFAULT_RETENTION = {
   deviceLogRetentionDaysSource: 'default' as const,
 }
 
-function makeConfigService(overrides: { alerts?: object, retention?: object, mcp?: object } = {}): ConfigService {
+function makeConfigService(overrides: { alerts?: object, retention?: object, mcp?: object, assistant?: object } = {}): ConfigService {
   const config: Record<string, object> = {
     alerts: { ...DEFAULT_ALERTS, ...overrides.alerts },
     retention: { ...DEFAULT_RETENTION, ...overrides.retention },
     mcp: { enabled: false, enabledSource: 'default', ...overrides.mcp },
+    assistant: { assistantBaseUrl: null, assistantBaseUrlSource: 'default', assistantModel: null, assistantModelSource: 'default', assistantApiKey: null, assistantApiKeySource: 'default', ...overrides.assistant },
   }
   return { get: (key: string) => config[key] } as unknown as ConfigService
 }
@@ -159,6 +161,63 @@ describe('instanceSettingsService', () => {
     })
   })
 
+  describe('the Assistant provider', () => {
+    const ENV = { assistantBaseUrl: 'http://ollama:11434/v1', assistantBaseUrlSource: 'env', assistantModel: 'llama3', assistantModelSource: 'env', assistantApiKey: 'env-key', assistantApiKeySource: 'env' }
+    const withEnv = () => new InstanceSettingsService(asRepository(repo), makeConfigService({ assistant: ENV }))
+
+    it('is off, with nothing in force, when nothing sets it', async () => {
+      await expect(service.resolveAssistantProvider()).resolves.toEqual({ baseUrl: null, model: null, apiKey: null })
+      await expect(service.resolveAssistantEnabled()).resolves.toBe(false)
+    })
+
+    it('falls back to the environment variables', async () => {
+      await expect(withEnv().resolveAssistantProvider()).resolves.toEqual({ baseUrl: 'http://ollama:11434/v1', model: 'llama3', apiKey: 'env-key' })
+      await expect(withEnv().resolveAssistantEnabled()).resolves.toBe(true)
+    })
+
+    it('prefers a saved override over the environment variable, part by part', async () => {
+      repo.findOneBy.mockResolvedValue({ id: 1, assistantModel: 'qwen3' })
+      await expect(withEnv().resolveAssistantProvider()).resolves.toEqual({ baseUrl: 'http://ollama:11434/v1', model: 'qwen3', apiKey: 'env-key' })
+    })
+
+    it('is on with a base URL and a model alone, and off with only one of them', async () => {
+      repo.findOneBy.mockResolvedValue({ id: 1, assistantBaseUrl: 'http://x/v1', assistantModel: 'm' })
+      await expect(service.resolveAssistantEnabled()).resolves.toBe(true)
+      repo.findOneBy.mockResolvedValue({ id: 1, assistantBaseUrl: 'http://x/v1' })
+      await expect(service.resolveAssistantEnabled()).resolves.toBe(false)
+    })
+
+    it('saves an override and returns an unset one to the fallback when it is cleared', async () => {
+      await service.update({ assistantModel: ' qwen3 ', assistantBaseUrl: 'http://x/v1' })
+      expect(repo.save).toHaveBeenCalledWith(expect.objectContaining({ assistantModel: 'qwen3', assistantBaseUrl: 'http://x/v1' }))
+      repo.findOneBy.mockResolvedValue({ id: 1, assistantModel: 'qwen3' })
+      await withEnv().update({ assistantModel: null })
+      expect(repo.save).toHaveBeenLastCalledWith(expect.objectContaining({ assistantModel: null }))
+    })
+
+    it('answers the API key as the Redaction Sentinel whenever one is in force, and never as itself', async () => {
+      repo.findOneBy.mockResolvedValue({ id: 1, assistantApiKey: 'sk-secret' })
+      const read = await service.get()
+      expect(read.assistantApiKey).toEqual({ override: SENTINEL, value: SENTINEL, fallbackSource: 'default', fallbackValue: null })
+      repo.findOneBy.mockResolvedValue(null)
+      const fromEnv = await withEnv().get()
+      expect(fromEnv.assistantApiKey).toEqual({ override: null, value: SENTINEL, fallbackSource: 'env', fallbackValue: SENTINEL })
+      expect(JSON.stringify([read, fromEnv])).not.toContain('secret')
+      expect(JSON.stringify(fromEnv)).not.toContain('env-key')
+    })
+
+    it('keeps the stored key when the sentinel is written back, and replaces or clears it otherwise', async () => {
+      const row = { id: 1, assistantApiKey: 'sk-secret' }
+      repo.findOneBy.mockResolvedValue(row)
+      await service.update({ assistantApiKey: SENTINEL })
+      expect(row.assistantApiKey).toBe('sk-secret')
+      await service.update({ assistantApiKey: 'sk-new' })
+      expect(row.assistantApiKey).toBe('sk-new')
+      await service.update({ assistantApiKey: null })
+      expect(row.assistantApiKey).toBeNull()
+    })
+  })
+
   describe('get', () => {
     it('reports every Setting unoverridden as falling back to the built-in default when no row exists', async () => {
       await expect(service.get()).resolves.toEqual({
@@ -170,6 +229,9 @@ describe('instanceSettingsService', () => {
         deviceLogRetentionDays: { override: null, value: 30, fallbackSource: 'default', fallbackValue: 30 },
         firmwareAutoUpdate: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
         mcpEnabled: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
+        assistantBaseUrl: { override: null, value: null, fallbackSource: 'default', fallbackValue: null },
+        assistantModel: { override: null, value: null, fallbackSource: 'default', fallbackValue: null },
+        assistantApiKey: { override: null, value: null, fallbackSource: 'default', fallbackValue: null },
       })
     })
 

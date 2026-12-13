@@ -10,6 +10,9 @@ export const buildInstanceSettings = defineBuilder<InstanceSettingsResponse>(() 
   deviceLogRetentionDays: { override: null, value: 30, fallbackSource: 'default', fallbackValue: 30 },
   firmwareAutoUpdate: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
   mcpEnabled: { override: null, value: false, fallbackSource: 'default', fallbackValue: false },
+  assistantBaseUrl: { override: null, value: null, fallbackSource: 'default', fallbackValue: null },
+  assistantModel: { override: null, value: null, fallbackSource: 'default', fallbackValue: null },
+  assistantApiKey: { override: null, value: null, fallbackSource: 'default', fallbackValue: null },
 }))
 
 export const buildInstanceFacts = defineBuilder<InstanceFacts>(() => ({
@@ -18,6 +21,7 @@ export const buildInstanceFacts = defineBuilder<InstanceFacts>(() => ({
   serverUrlIsLoopback: false,
   timezone: 'Europe/Berlin',
   demoMode: false,
+  assistantEnabled: false,
   adminPasswordSet: false,
   notifications: { configured: false, appriseUrl: null },
   limits: {

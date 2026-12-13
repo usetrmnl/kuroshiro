@@ -33,6 +33,20 @@ export const SETTING_ENV_VARS: Record<SettingKey, string> = {
   deviceLogRetentionDays: 'KUROSHIRO_DEVICE_LOG_RETENTION_DAYS',
 }
 
+// The Assistant's provider (ADR-0081): the first text Settings. Each falls back to its environment variable and
+// has no built-in default, so one that is neither overridden nor set reads `null`. The API key is a secret:
+// the admin API answers it as the Redaction Sentinel whenever one is in force, and a sentinel written back keeps the stored value.
+export const TEXT_SETTING_KEYS = ['assistantBaseUrl', 'assistantModel', 'assistantApiKey'] as const
+export type TextSettingKey = typeof TEXT_SETTING_KEYS[number]
+
+export const TEXT_SETTING_ENV_VARS: Record<TextSettingKey, string> = {
+  assistantBaseUrl: 'KUROSHIRO_ASSISTANT_BASE_URL',
+  assistantModel: 'KUROSHIRO_ASSISTANT_MODEL',
+  assistantApiKey: 'KUROSHIRO_ASSISTANT_API_KEY',
+}
+
+export const MAX_TEXT_SETTING_LENGTH = 2048
+
 export interface SettingBounds {
   min: number
   max?: number
@@ -59,9 +73,9 @@ export interface InstanceSettingValue<T = number> {
   fallbackValue: T
 }
 
-export interface InstanceSettingsResponse extends Record<SettingKey, InstanceSettingValue>, Record<BooleanSettingKey, InstanceSettingValue<boolean>> {}
+export interface InstanceSettingsResponse extends Record<SettingKey, InstanceSettingValue>, Record<BooleanSettingKey, InstanceSettingValue<boolean>>, Record<TextSettingKey, InstanceSettingValue<string | null>> {}
 
-export type UpdateInstanceSettingsInput = Partial<Record<SettingKey, number | null>> & Partial<Record<BooleanSettingKey, boolean | null>>
+export type UpdateInstanceSettingsInput = Partial<Record<SettingKey, number | null>> & Partial<Record<BooleanSettingKey, boolean | null>> & Partial<Record<TextSettingKey, string | null>>
 
 export interface InstanceLimits {
   imageUploadBytes: number
@@ -79,6 +93,8 @@ export interface InstanceFacts {
   demoMode: boolean
   /** Whether `KUROSHIRO_ADMIN_PASSWORD` is set: the admin UI and API ask for it. */
   adminPasswordSet: boolean
+  /** Whether a base URL and a model are in force for the Assistant (ADR-0081): the admin UI shows its navigation entry from this. */
+  assistantEnabled: boolean
   notifications: {
     configured: boolean
     appriseUrl: string | null

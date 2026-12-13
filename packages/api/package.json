@@ -24,6 +24,7 @@
     "render:static-fallback-screens": "tsup scripts/render_static_fallback_screens.ts --no-config --format esm --target es2022 --out-dir dist/scripts && node dist/scripts/render_static_fallback_screens.js"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "catalog:",
     "@modelcontextprotocol/sdk": "catalog:",
     "@nestjs/common": "catalog:",
     "@nestjs/config": "catalog:",
@@ -33,6 +34,7 @@
     "@nestjs/typeorm": "catalog:",
     "@types/node-cron": "catalog:",
     "adm-zip": "catalog:",
+    "ai": "catalog:",
     "class-transformer": "catalog:",
     "class-validator": "catalog:",
     "dotenv": "catalog:",

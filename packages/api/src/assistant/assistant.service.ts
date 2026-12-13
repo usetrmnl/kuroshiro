@@ -1,0 +1,130 @@
+import type { AssistantModelsResponse, AssistantTestResponse } from 'kuroshiro-shared'
+import type { AssistantProvider } from '../settings/instance-settings.service.js'
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
+import { Injectable, NotFoundException } from '@nestjs/common'
+import { APICallError, generateText, tool } from 'ai'
+import { z } from 'zod'
+import { InstanceSettingsService } from '../settings/instance-settings.service.js'
+
+const REQUEST_TIMEOUT_MS = 30_000
+const MODELS_TIMEOUT_MS = 10_000
+
+/** A provider with a base URL and a model in force, as the Assistant uses it. */
+export interface ConfiguredAssistantProvider {
+  baseUrl: string
+  model: string
+  apiKey: string | null
+}
+
+/** The provider of the Assistant (ADR-0081), built from the saved Settings for each request so a saved change applies at once. */
+export function createAssistantProvider({ baseUrl, apiKey }: Pick<ConfiguredAssistantProvider, 'baseUrl' | 'apiKey'>) {
+  return createOpenAICompatible({ name: 'assistant', baseURL: baseUrl.replace(/\/+$/, ''), ...(apiKey ? { apiKey } : {}) })
+}
+
+/** The text a provider refusal or a network failure carries: the provider's own words where it gave any. */
+function refusalText(error: unknown): string {
+  if (APICallError.isInstance(error)) {
+    const body = error.responseBody?.trim()
+    return parseProviderError(body) ?? (body ? body.slice(0, 500) : (error.message || 'The provider refused the request.'))
+  }
+  if (error instanceof Error)
+    return error.cause instanceof Error && error.cause.message ? `${error.message}: ${error.cause.message}` : error.message
+  return 'The provider could not be reached.'
+}
+
+/** `{ error: { message } }` and `{ error: "text" }` are the two shapes OpenAI-compatible servers answer a refusal in. */
+function parseProviderError(body: string | undefined): string | null {
+  if (!body)
+    return null
+  try {
+    const { error } = JSON.parse(body) as { error?: unknown }
+    if (typeof error === 'string' && error)
+      return error
+    const message = (error as { message?: unknown } | undefined)?.message
+    return typeof message === 'string' && message ? message : null
+  }
+  catch {
+    return null
+  }
+}
+
+/** An HTTP refusal of the request itself, as against a provider that did not answer at all. */
+function isHttpRefusal(error: unknown): boolean {
+  return APICallError.isInstance(error) && error.statusCode !== undefined
+}
+
+const connectionTestTool = tool({
+  description: 'Answers the current time. It is offered so the provider has to accept a request with tools; it need not be called.',
+  inputSchema: z.object({}),
+})
+
+@Injectable()
+export class AssistantService {
+  constructor(private readonly settings: InstanceSettingsService) {}
+
+  /** The provider in force, or a 404 while the Assistant is off: as for the MCP Server, there is nothing at the route until it is configured. */
+  private async requireProvider(): Promise<ConfiguredAssistantProvider> {
+    const { baseUrl, model, apiKey }: AssistantProvider = await this.settings.resolveAssistantProvider()
+    if (!baseUrl || !model)
+      throw new NotFoundException()
+    return { baseUrl, model, apiKey }
+  }
+
+  /** The model names the provider lists at `/models`. A provider with no list, one that refuses and one that cannot be reached all answer none. */
+  async listModels(): Promise<AssistantModelsResponse> {
+    const { baseUrl, apiKey } = await this.requireProvider()
+    try {
+      const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/models`, {
+        headers: { Accept: 'application/json', ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
+        signal: AbortSignal.timeout(MODELS_TIMEOUT_MS),
+      })
+      if (!response.ok)
+        return { models: [] }
+      return { models: modelNames(await response.json()) }
+    }
+    catch {
+      return { models: [] }
+    }
+  }
+
+  /**
+   * One small chat completion to the saved model with one tool offered (ADR-0081). The model need not call the tool: the request has to be accepted.
+   * A provider that refuses the request with the tool is asked again without it, to tell a model that rejects tools from a provider that refuses anything.
+   */
+  async testConnection(): Promise<AssistantTestResponse> {
+    const provider = await this.requireProvider()
+    const withTool = await this.attempt(provider, true)
+    if (withTool === null)
+      return { result: 'works' }
+    if (!isHttpRefusal(withTool))
+      return { result: 'refused', message: refusalText(withTool) }
+    const withoutTool = await this.attempt(provider, false)
+    return withoutTool === null ? { result: 'noTools' } : { result: 'refused', message: refusalText(withoutTool) }
+  }
+
+  /** `null` when the provider accepted the request, else what it raised. */
+  private async attempt(provider: ConfiguredAssistantProvider, withTool: boolean): Promise<unknown> {
+    try {
+      await generateText({
+        model: createAssistantProvider(provider)(provider.model),
+        prompt: 'Reply with the single word: ok',
+        maxOutputTokens: 16,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        ...(withTool ? { tools: { currentTime: connectionTestTool } } : {}),
+      })
+      return null
+    }
+    catch (error) {
+      return error ?? new Error('The provider refused the request.')
+    }
+  }
+}
+
+function modelNames(body: unknown): string[] {
+  const list = (body as { data?: unknown } | null)?.data
+  if (!Array.isArray(list))
+    return []
+  const names = list.map(entry => (entry as { id?: unknown } | null)?.id).filter((id): id is string => typeof id === 'string' && id !== '')
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b))
+}

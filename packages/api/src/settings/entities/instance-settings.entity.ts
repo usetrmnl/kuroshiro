@@ -31,4 +31,13 @@ export class InstanceSettings {
 
   @Column('boolean', { nullable: true })
   mcpEnabled?: boolean | null
+
+  @Column('text', { nullable: true })
+  assistantBaseUrl?: string | null
+
+  @Column('text', { nullable: true })
+  assistantModel?: string | null
+
+  @Column('text', { nullable: true })
+  assistantApiKey?: string | null
 }

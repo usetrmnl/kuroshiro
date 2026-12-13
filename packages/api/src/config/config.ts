@@ -1,7 +1,7 @@
 import type { FallbackSource } from 'kuroshiro-shared'
 import process from 'node:process'
 import { Logger } from '@nestjs/common'
-import { BOOLEAN_SETTING_ENV_VARS, SETTING_ENV_VARS } from 'kuroshiro-shared'
+import { BOOLEAN_SETTING_ENV_VARS, SETTING_ENV_VARS, TEXT_SETTING_ENV_VARS } from 'kuroshiro-shared'
 import cron from 'node-cron'
 import { isHostOrRange } from '../utils/ssrfGuard.js'
 import { ENV_VARS, RENAMED_ENV_VARS } from './env-vars.js'
@@ -15,7 +15,7 @@ const DEFAULT_DEVICE_LOG_RETENTION_DAYS = 30
 const DEFAULT_MCP_ENABLED = false
 const DEFAULT_ALERT_SWEEP_CRON = '*/5 * * * *'
 
-const KNOWN_ENV_VARS = new Set<string>([...Object.values(ENV_VARS), ...Object.values(SETTING_ENV_VARS), ...Object.values(BOOLEAN_SETTING_ENV_VARS)])
+const KNOWN_ENV_VARS = new Set<string>([...Object.values(ENV_VARS), ...Object.values(SETTING_ENV_VARS), ...Object.values(BOOLEAN_SETTING_ENV_VARS), ...Object.values(TEXT_SETTING_ENV_VARS)])
 
 function unknownEnvVarWarning(name: string): string {
   const ignored = `${name} is set but Kuroshiro does not read it; it is ignored`
@@ -51,6 +51,12 @@ function parseIntEnv(name: string, defaultValue: number): ParsedEnv<number> {
     return { value: defaultValue, source: 'default' }
   }
   return { value: parsed, source: 'env' }
+}
+
+/** A text Setting's fallback: the trimmed variable, or `null` when it is unset or blank — a text Setting has no built-in default. */
+function parseTextEnv(name: string): ParsedEnv<string | null> {
+  const raw = process.env[name]?.trim()
+  return raw ? { value: raw, source: 'env' } : { value: null, source: 'default' }
 }
 
 /** `true` or `false` (any case) from the environment; anything else is ignored with a logged warning, as for a number. */
@@ -94,6 +100,9 @@ export default () => {
   const alertRetentionDays = parseIntEnv(SETTING_ENV_VARS.alertRetentionDays, DEFAULT_ALERT_RETENTION_DAYS)
   const deviceLogRetentionDays = parseIntEnv(SETTING_ENV_VARS.deviceLogRetentionDays, DEFAULT_DEVICE_LOG_RETENTION_DAYS)
   const mcpEnabled = parseBooleanEnv(BOOLEAN_SETTING_ENV_VARS.mcpEnabled, DEFAULT_MCP_ENABLED)
+  const assistantBaseUrl = parseTextEnv(TEXT_SETTING_ENV_VARS.assistantBaseUrl)
+  const assistantModel = parseTextEnv(TEXT_SETTING_ENV_VARS.assistantModel)
+  const assistantApiKey = parseTextEnv(TEXT_SETTING_ENV_VARS.assistantApiKey)
 
   return {
     port: Number.parseInt(process.env[ENV_VARS.port] || '', 10) || 3000,
@@ -124,6 +133,14 @@ export default () => {
     mcp: {
       enabled: mcpEnabled.value,
       enabledSource: mcpEnabled.source,
+    },
+    assistant: {
+      assistantBaseUrl: assistantBaseUrl.value,
+      assistantBaseUrlSource: assistantBaseUrl.source,
+      assistantModel: assistantModel.value,
+      assistantModelSource: assistantModel.source,
+      assistantApiKey: assistantApiKey.value,
+      assistantApiKeySource: assistantApiKey.source,
     },
     retention: {
       alertRetentionDays: alertRetentionDays.value,

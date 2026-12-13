@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { OutsideAdminApi } from '../../errors/outside-admin-api.decorator.js'
 import { InstanceTimeZone } from '../../instance/instance-time-zone.js'
 import { InstanceController } from '../../instance/instance.controller.js'
+import { InstanceSettingsService } from '../../settings/instance-settings.service.js'
 import { createHttpTestApp } from '../../test/httpApp.js'
 import { AuthController } from '../auth.controller.js'
 
@@ -25,6 +26,7 @@ function metadata() {
     providers: [
       { provide: ConfigService, useValue: { get: () => PASSWORD, getOrThrow: () => 'x' } },
       { provide: InstanceTimeZone, useValue: { name: 'UTC' } },
+      { provide: InstanceSettingsService, useValue: { resolveAssistantEnabled: async () => false } },
     ],
   }
 }

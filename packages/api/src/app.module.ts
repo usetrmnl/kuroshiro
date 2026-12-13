@@ -7,6 +7,7 @@ import { ServeStaticModule } from '@nestjs/serve-static'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { AlertsModule } from './alerts/alerts.module.js'
 import { Alert } from './alerts/entities/alert.entity.js'
+import { AssistantModule } from './assistant/assistant.module.js'
 import { AuthModule } from './auth/auth.module.js'
 import config from './config/config.js'
 import { migrationLogger } from './config/migration-logger.js'
@@ -107,6 +108,7 @@ const conf = config()
     MetricsModule,
     HealthModule,
     McpModule,
+    AssistantModule,
   ],
 })
 export class AppModule {}

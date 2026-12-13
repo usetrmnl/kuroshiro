@@ -1,16 +1,19 @@
-import type { AlertReminderKey, AlertThresholdKey, FallbackSource, InstanceSettingsResponse, RetentionAgeKey, RetentionAges, SettingKey, UpdateInstanceSettingsInput } from 'kuroshiro-shared'
+import type { AlertReminderKey, AlertThresholdKey, FallbackSource, InstanceSettingsResponse, RetentionAgeKey, RetentionAges, SettingKey, TextSettingKey, UpdateInstanceSettingsInput } from 'kuroshiro-shared'
 import type { Repository } from 'typeorm'
 import type { InstanceSettingsFallbacks } from './instance-settings.mapper.js'
 import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { InjectRepository } from '@nestjs/typeorm'
-import { ALERT_REMINDER_KEYS, ALERT_THRESHOLD_KEYS, BOOLEAN_SETTING_KEYS, RETENTION_AGE_KEYS, SETTING_KEYS } from 'kuroshiro-shared'
+import { ALERT_REMINDER_KEYS, ALERT_THRESHOLD_KEYS, BOOLEAN_SETTING_KEYS, CONFIGURATION_REDACTION_SENTINEL, RETENTION_AGE_KEYS, SETTING_KEYS, TEXT_SETTING_KEYS } from 'kuroshiro-shared'
 import { INSTANCE_SETTINGS_ID, InstanceSettings } from './entities/instance-settings.entity.js'
 import { toInstanceSettingsResponse } from './instance-settings.mapper.js'
 
 type EnvFallbacks<K extends SettingKey> = Record<K, number> & Record<`${K}Source`, FallbackSource>
 
 const FIRMWARE_AUTO_UPDATE_DEFAULT = false
+
+/** The Assistant's provider as it is in force (ADR-0081); a part with nothing behind it is `null`. */
+export type AssistantProvider = Record<'baseUrl' | 'model' | 'apiKey', string | null>
 
 /**
  * The persisted home for admin-tunable, instance-wide values (ADR-0027) — the Alert Rule
@@ -40,8 +43,13 @@ export class InstanceSettingsService {
       SETTING_KEYS.map(key => [key, { value: config[key], source: config[`${key}Source`] }]),
     ) as Pick<InstanceSettingsFallbacks, SettingKey>
     const mcp = this.configService.get<{ enabled: boolean, enabledSource: FallbackSource }>('mcp')!
+    const assistant = this.configService.get<Record<TextSettingKey | `${TextSettingKey}Source`, string | null>>('assistant')!
+    const texts = Object.fromEntries(
+      TEXT_SETTING_KEYS.map(key => [key, { value: assistant[key], source: assistant[`${key}Source`] as FallbackSource }]),
+    ) as Pick<InstanceSettingsFallbacks, TextSettingKey>
     return {
       ...numeric,
+      ...texts,
       firmwareAutoUpdate: { value: FIRMWARE_AUTO_UPDATE_DEFAULT, source: 'default' },
       mcpEnabled: { value: mcp.enabled, source: mcp.enabledSource },
     }
@@ -83,6 +91,20 @@ export class InstanceSettingsService {
     return row?.mcpEnabled ?? this.fallbacks().mcpEnabled.value
   }
 
+  /** The Assistant's provider as it is in force: each part is its override, else its environment variable, else `null`. Read on every use, so a saved change applies at once. */
+  async resolveAssistantProvider(): Promise<AssistantProvider> {
+    const row = await this.loadRow()
+    const fallbacks = this.fallbacks()
+    const inForce = (key: TextSettingKey): string | null => row?.[key] || fallbacks[key].value
+    return { baseUrl: inForce('assistantBaseUrl'), model: inForce('assistantModel'), apiKey: inForce('assistantApiKey') }
+  }
+
+  /** Whether the Assistant is on (ADR-0081): a base URL and a model are in force. There is no switch. */
+  async resolveAssistantEnabled(): Promise<boolean> {
+    const { baseUrl, model } = await this.resolveAssistantProvider()
+    return !!baseUrl && !!model
+  }
+
   async get(): Promise<InstanceSettingsResponse> {
     return toInstanceSettingsResponse(await this.loadRow(), this.fallbacks())
   }
@@ -99,7 +121,17 @@ export class InstanceSettingsService {
       if (key in input)
         row[key] = input[key] ?? null
     }
+    applyTextSettings(row, input)
     await this.repository.save(row)
     return this.get()
+  }
+}
+
+/** The sentinel is what a read answers for the API key; written back, it keeps the stored value (ADR-0028). */
+function applyTextSettings(row: InstanceSettings, input: UpdateInstanceSettingsInput): void {
+  for (const key of TEXT_SETTING_KEYS) {
+    const written = input[key]
+    if (key in input && written !== CONFIGURATION_REDACTION_SENTINEL)
+      row[key] = written?.trim() || null
   }
 }

@@ -2,6 +2,7 @@ import type { InstanceFacts } from 'kuroshiro-shared'
 import { Controller, Get } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { getApiVersion } from '../configuration/get-api-version.js'
+import { InstanceSettingsService } from '../settings/instance-settings.service.js'
 import { UPLOAD_LIMITS } from '../uploads/upload-limits.js'
 import { toInstanceFacts } from './instance-facts.js'
 import { InstanceTimeZone } from './instance-time-zone.js'
@@ -11,16 +12,18 @@ export class InstanceController {
   constructor(
     private readonly configService: ConfigService,
     private readonly instanceTimeZone: InstanceTimeZone,
+    private readonly settings: InstanceSettingsService,
   ) {}
 
   @Get()
-  get(): InstanceFacts {
+  async get(): Promise<InstanceFacts> {
     return toInstanceFacts({
       version: getApiVersion(),
       serverUrl: this.configService.getOrThrow<string>('api_url'),
       timezone: this.instanceTimeZone.name,
       demoMode: this.configService.getOrThrow<boolean>('demo_mode'),
       adminPasswordSet: !!this.configService.get<string>('admin_password'),
+      assistantEnabled: await this.settings.resolveAssistantEnabled(),
       appriseUrl: this.configService.get<{ appriseUrl?: string }>('alerts')?.appriseUrl,
       limits: UPLOAD_LIMITS,
     })

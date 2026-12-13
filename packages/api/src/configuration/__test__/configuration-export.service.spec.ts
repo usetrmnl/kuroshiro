@@ -473,6 +473,14 @@ describe('configurationExportService', () => {
     expect(settingsJson).toEqual({ lowBatteryPercent: 15, fetchFailureThreshold: 5 })
   })
 
+  it('writes the Assistant provider to settings.json, the API key as the Redaction Sentinel only in a Redacted Archive', async () => {
+    instanceSettingsRepo.findOneBy.mockResolvedValue({ id: 1, assistantBaseUrl: 'http://x/v1', assistantModel: 'm', assistantApiKey: 'sk-secret' })
+    const read = async (redact: boolean) => JSON.parse(new AdmZip(await service.exportToZip({ redact })).getEntry('settings.json')!.getData().toString('utf8'))
+
+    expect(await read(false)).toEqual({ assistantBaseUrl: 'http://x/v1', assistantModel: 'm', assistantApiKey: 'sk-secret' })
+    expect(await read(true)).toEqual({ assistantBaseUrl: 'http://x/v1', assistantModel: 'm', assistantApiKey: CONFIGURATION_REDACTION_SENTINEL })
+  })
+
   it('writes an overridden firmwareAutoUpdate to settings.json', async () => {
     instanceSettingsRepo.findOneBy.mockResolvedValue({ id: 1, lowBatteryPercent: null, offlineMultiplier: null, fetchFailureThreshold: null, firmwareAutoUpdate: true })
 

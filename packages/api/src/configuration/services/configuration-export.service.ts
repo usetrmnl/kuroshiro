@@ -100,7 +100,7 @@ export class ConfigurationExportService {
 
     this.addJson(zip, CONFIG_ARCHIVE_FILES.firmware, firmware.map(fw => buildFirmwareEntry(fw)))
 
-    this.addJson(zip, CONFIG_ARCHIVE_FILES.settings, buildSettingsEntry(instanceSettings))
+    this.addJson(zip, CONFIG_ARCHIVE_FILES.settings, buildSettingsEntry(instanceSettings, redact))
 
     return zip.toBuffer()
   }

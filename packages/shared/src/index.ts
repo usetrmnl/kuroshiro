@@ -1,4 +1,5 @@
 export * from './api/alerts.ts'
+export * from './api/assistant.ts'
 export * from './api/configuration.ts'
 export * from './api/device-groups.ts'
 export * from './api/device-models.ts'

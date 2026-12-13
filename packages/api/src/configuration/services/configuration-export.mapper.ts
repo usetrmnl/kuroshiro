@@ -23,8 +23,9 @@ import type {
   ScreenFileFactsEntry,
   ScreenManifestEntry,
 } from '../types.js'
-import { BOOLEAN_SETTING_KEYS, CONFIGURATION_REDACTION_SENTINEL, SETTING_KEYS } from 'kuroshiro-shared'
+import { BOOLEAN_SETTING_KEYS, CONFIGURATION_REDACTION_SENTINEL, SETTING_KEYS, TEXT_SETTING_KEYS } from 'kuroshiro-shared'
 import { isSecretField } from '../../plugins/plugin-field-values.js'
+import { SECRET_TEXT_SETTING_KEYS } from '../../settings/instance-settings.mapper.js'
 import { toIsoStringOrNull } from '../../utils/readModel.js'
 
 /** A shallow clone whose Data Source header *values* are replaced by the Redaction Sentinel, for `buildEntries` to write into the archive's nested `.trmnlp` — the standalone per-Plugin export/import never sees this clone (ADR-0028). */
@@ -206,8 +207,8 @@ export function buildPaletteEntry(palette: Palette): PaletteManifestEntry {
   }
 }
 
-/** Only the overridden Settings (ADR-0027) — fallback values (env/built-in default) are never exported. */
-export function buildSettingsEntry(instanceSettings: InstanceSettings | null): InstanceSettingsManifestEntry {
+/** Only the overridden Settings (ADR-0027) — fallback values (env/built-in default) are never exported. A Redacted Archive carries the sentinel for the Assistant's API key (ADR-0028); a full one carries the key. */
+export function buildSettingsEntry(instanceSettings: InstanceSettings | null, redact = false): InstanceSettingsManifestEntry {
   const entry: InstanceSettingsManifestEntry = {}
   if (!instanceSettings)
     return entry
@@ -220,6 +221,11 @@ export function buildSettingsEntry(instanceSettings: InstanceSettings | null): I
     const value = instanceSettings[key]
     if (value != null)
       entry[key] = value
+  }
+  for (const key of TEXT_SETTING_KEYS) {
+    const value = instanceSettings[key]
+    if (value)
+      entry[key] = redact && SECRET_TEXT_SETTING_KEYS.includes(key) ? CONFIGURATION_REDACTION_SENTINEL : value
   }
   return entry
 }

@@ -1,6 +1,6 @@
 import type { UpdateInstanceSettingsInput } from 'kuroshiro-shared'
-import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator'
-import { SETTING_BOUNDS } from 'kuroshiro-shared'
+import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
+import { MAX_TEXT_SETTING_LENGTH, SETTING_BOUNDS } from 'kuroshiro-shared'
 
 export class UpdateInstanceSettingsDto implements UpdateInstanceSettingsInput {
   @IsOptional()
@@ -41,4 +41,19 @@ export class UpdateInstanceSettingsDto implements UpdateInstanceSettingsInput {
   @IsOptional()
   @IsBoolean()
   mcpEnabled?: boolean | null
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_TEXT_SETTING_LENGTH)
+  assistantBaseUrl?: string | null
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_TEXT_SETTING_LENGTH)
+  assistantModel?: string | null
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_TEXT_SETTING_LENGTH)
+  assistantApiKey?: string | null
 }

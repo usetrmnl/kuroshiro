@@ -1,6 +1,6 @@
 import type { ImportCheck, ImportCounts, ImportWarning, Ref } from 'kuroshiro-shared'
 import type { ConfigurationManifest, InstanceSettingsManifestEntry } from '../types.js'
-import { BOOLEAN_SETTING_KEYS, SETTING_KEYS } from 'kuroshiro-shared'
+import { BOOLEAN_SETTING_KEYS, SETTING_KEYS, TEXT_SETTING_KEYS } from 'kuroshiro-shared'
 
 /** What an import that was run and rolled back did, as far as `ImportCheck` tells it. */
 export interface CheckedImport {
@@ -21,7 +21,7 @@ export function toImportCheck(manifest: ConfigurationManifest, settings: Instanc
     adds: checked.created,
     overwrites: checked.updated,
     devices: checked.devices,
-    settings: { overridden: [...SETTING_KEYS, ...BOOLEAN_SETTING_KEYS].filter(key => settings[key] != null).length },
+    settings: { overridden: [...SETTING_KEYS, ...BOOLEAN_SETTING_KEYS, ...TEXT_SETTING_KEYS].filter(key => settings[key] != null).length },
     warnings: checked.warnings,
   }
 }

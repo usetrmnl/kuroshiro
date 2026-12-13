@@ -9,6 +9,7 @@ const source: InstanceFactsSource = {
   timezone: 'Europe/Berlin',
   demoMode: false,
   adminPasswordSet: false,
+  assistantEnabled: false,
   appriseUrl: undefined,
   limits: UPLOAD_LIMITS,
 }
@@ -62,6 +63,7 @@ describe('toInstanceFacts', () => {
       timezone: 'Europe/Berlin',
       demoMode: false,
       adminPasswordSet: false,
+      assistantEnabled: false,
       notifications: { configured: false, appriseUrl: null },
       limits: UPLOAD_LIMITS,
     })

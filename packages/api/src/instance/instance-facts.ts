@@ -6,6 +6,7 @@ export interface InstanceFactsSource {
   timezone: string
   demoMode: boolean
   adminPasswordSet: boolean
+  assistantEnabled: boolean
   appriseUrl: string | undefined
   limits: InstanceLimits
 }
@@ -47,6 +48,7 @@ export function toInstanceFacts(source: InstanceFactsSource): InstanceFacts {
     timezone: source.timezone,
     demoMode: source.demoMode,
     adminPasswordSet: source.adminPasswordSet,
+    assistantEnabled: source.assistantEnabled,
     notifications: {
       configured: !!source.appriseUrl,
       appriseUrl: source.appriseUrl ? withoutCredentials(source.appriseUrl) : null,

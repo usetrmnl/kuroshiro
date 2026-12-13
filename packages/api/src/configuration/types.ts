@@ -1,4 +1,4 @@
-import type { BooleanSettingKey, MergeStrategy, PluginKind, RotationMode, ScreenOwner, SettingKey } from 'kuroshiro-shared'
+import type { BooleanSettingKey, MergeStrategy, PluginKind, RotationMode, ScreenOwner, SettingKey, TextSettingKey } from 'kuroshiro-shared'
 import type { ParsedPlugin } from '../plugins/services/plugin-importer.service.js'
 import type { Screen } from '../screens/screens.entity.js'
 
@@ -175,7 +175,7 @@ export interface PaletteManifestEntry {
 }
 
 // Only the overridden Instance Settings (ADR-0027) — fallback values are never exported.
-export type InstanceSettingsManifestEntry = Partial<Record<SettingKey, number>> & Partial<Record<BooleanSettingKey, boolean>>
+export type InstanceSettingsManifestEntry = Partial<Record<SettingKey, number>> & Partial<Record<BooleanSettingKey, boolean>> & Partial<Record<TextSettingKey, string>>
 
 export interface FirmwareManifestEntry {
   id: string

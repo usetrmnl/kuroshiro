@@ -12,6 +12,7 @@ overrides:
   '@vitest/mocker>msw': 3.0.4
 
 catalog:
+  '@ai-sdk/openai-compatible': 3.0.105
   '@antfu/eslint-config': 10.0.0
   '@atlaskit/pragmatic-drag-and-drop': 4.0.0
   '@atlaskit/pragmatic-drag-and-drop-auto-scroll': 3.2.1
@@ -51,6 +52,7 @@ catalog:
   '@vitest/coverage-v8': 5.1.0
   '@vue/tsconfig': 0.9.1
   adm-zip: ^0.6.0
+  ai: 7.1.5
   axe-core: 4.14.0
   class-transformer: 0.5.1
   class-validator: 0.15.1
