@@ -26,7 +26,7 @@ describe('the Assistant page', () => {
       const screen = await mountApp({ at: '/assistant' })
       await expect.element(screen.getByRole('heading', { name: 'The Assistant is off' })).toBeVisible()
 
-      expect(mainLinks(screen)).toEqual(['Kitchen', 'Connect a Device', 'Plugins', 'Instance'])
+      await expect.poll(() => mainLinks(screen)).toEqual(['Kitchen', 'Connect a Device', 'Plugins', 'Instance'])
     })
 
     it('says so at its address and leads to where it is set up', async () => {
@@ -625,7 +625,7 @@ describe('the Assistant page', () => {
 
       await expect.element(screen.getByRole('heading', { name: 'The Assistant is off' })).toBeVisible()
       expect(input(screen).query()).toBeNull()
-      expect(mainLinks(screen)).toEqual(['Kitchen', 'Connect a Device', 'Plugins', 'Instance'])
+      await expect.poll(() => mainLinks(screen)).toEqual(['Kitchen', 'Connect a Device', 'Plugins', 'Instance'])
     })
 
     it('says that the Assistant has been turned off where the Instance facts still say it is on', async () => {
