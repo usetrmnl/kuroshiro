@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net'
 import type { HttpTestApp } from '../../test/httpApp.js'
 import { Buffer } from 'node:buffer'
 import { createServer } from 'node:http'
+import { ConfigService } from '@nestjs/config'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { McpToolsService } from '../../mcp/mcp-tools.service.js'
 import { InstanceSettingsService } from '../../settings/instance-settings.service.js'
@@ -28,6 +29,7 @@ describe('the Assistant routes', () => {
   let configured: { baseUrl: string | null, model: string | null, apiKey: string | null }
   let open: HttpTestApp
   let locked: HttpTestApp
+  let demoMode = false
 
   const completion = (response: ServerResponse, content = 'ok') => {
     response.setHeader('content-type', 'application/json')
@@ -61,7 +63,7 @@ describe('the Assistant routes', () => {
     baseUrl = `http://127.0.0.1:${(provider.address() as AddressInfo).port}/v1`
     const metadata = {
       controllers: [AssistantController],
-      providers: [AssistantService, { provide: McpToolsService, useValue: {} }, { provide: InstanceSettingsService, useValue: { resolveAssistantProvider: async () => configured } }],
+      providers: [AssistantService, { provide: McpToolsService, useValue: {} }, { provide: InstanceSettingsService, useValue: { resolveAssistantProvider: async () => configured } }, { provide: ConfigService, useValue: { get: () => demoMode } }],
     }
     open = await createHttpTestApp(metadata as never)
     locked = await createHttpTestApp(metadata as never, PASSWORD)
@@ -78,6 +80,26 @@ describe('the Assistant routes', () => {
   })
 
   const test = (http = open) => http.postJson('/api/assistant/test', {})
+
+  describe('in demo mode', () => {
+    beforeEach(() => {
+      demoMode = true
+    })
+    afterAll(() => {
+      demoMode = false
+    })
+
+    it('never connects to a private address: refused from the test, no names from the suggestions', async () => {
+      for (const host of ['127.0.0.1', 'localhost', '10.0.0.5', '169.254.169.254']) {
+        configured.baseUrl = host === '127.0.0.1' ? baseUrl : `http://${host}:${new URL(baseUrl).port}/v1`
+        const answer = await (await test()).json() as { result: string, message: string }
+        expect(answer.result).toBe('refused')
+        expect(answer.message).toContain('not allowed in demo mode')
+        expect(await (await open.request('/api/assistant/models')).json()).toEqual({ models: [] })
+      }
+      expect(received).toHaveLength(0)
+    })
+  })
 
   describe('model suggestions', () => {
     it('answers the names the provider lists, asked with the saved key', async () => {

@@ -49,5 +49,5 @@ purify.addHook('afterSanitizeAttributes', (node) => {
 /** A reply's Markdown as HTML that is safe to put in the page. */
 export function renderMarkdown(text: string): string {
   const html = marked.parse(text, { async: false, gfm: true })
-  return purify.sanitize(html, { ALLOWED_TAGS: KEPT_TAGS, ALLOWED_ATTR: ['href', 'start', 'align'] })
+  return purify.sanitize(html, { ALLOWED_TAGS: KEPT_TAGS, ALLOWED_ATTR: ['href', 'start', 'align'], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false })
 }

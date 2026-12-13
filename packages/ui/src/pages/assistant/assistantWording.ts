@@ -3,7 +3,7 @@ import type { TurnEnding } from './conversation'
 /** What an empty conversation offers. Pressing one fills the input; nothing is sent until the admin sends it. */
 export const EXAMPLE_PROMPTS = [
   'List my Plugins and say what each one shows.',
-  'Create a Poll Plugin named "Morning weather" that fetches https://api.open-meteo.com/v1/forecast?latitude=48.2&longitude=16.4&current=temperature_2m, write a full Template that shows the temperature, render it and fix what looks wrong.',
+  'Create a Poll Plugin named "Morning weather" that fetches https://api.open-meteo.com/v1/forecast?latitude=48.2&longitude=16.4&current=temperature_2m, look at the data it answers, write a full Template that shows the temperature and render it for me to check.',
   'Render one of my Plugins and tell me what you would improve about its Template.',
 ]
 
