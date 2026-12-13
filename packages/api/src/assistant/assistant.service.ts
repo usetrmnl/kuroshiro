@@ -2,13 +2,16 @@ import type { ToolSet, UIMessage } from 'ai'
 import type { AssistantModelsResponse, AssistantTestResponse } from 'kuroshiro-shared'
 import type { ServerResponse } from 'node:http'
 import type { AssistantProvider } from '../settings/instance-settings.service.js'
+import type { Requester } from '../utils/ssrfGuard.js'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
 import { APICallError, convertToModelMessages, generateText, isStepCount, pipeUIMessageStreamToResponse, streamText, tool, toUIMessageStream, validateUIMessages } from 'ai'
 import { z } from 'zod'
 import { McpToolsService } from '../mcp/mcp-tools.service.js'
 import { PLUGIN_TOOL_INSTRUCTIONS } from '../mcp/plugin-tools.js'
 import { InstanceSettingsService } from '../settings/instance-settings.service.js'
+import { requesterFor } from '../utils/ssrfGuard.js'
 import { assistantTools } from './assistant-tools.js'
 
 const REQUEST_TIMEOUT_MS = 30_000
@@ -24,8 +27,8 @@ export interface ConfiguredAssistantProvider {
 }
 
 /** The provider of the Assistant (ADR-0081), built from the saved Settings for each request so a saved change applies at once. */
-export function createAssistantProvider({ baseUrl, apiKey }: Pick<ConfiguredAssistantProvider, 'baseUrl' | 'apiKey'>) {
-  return createOpenAICompatible({ name: 'assistant', baseURL: baseUrl.replace(/\/+$/, ''), ...(apiKey ? { apiKey } : {}) })
+export function createAssistantProvider({ baseUrl, apiKey }: Pick<ConfiguredAssistantProvider, 'baseUrl' | 'apiKey'>, requester: Requester = fetch) {
+  return createOpenAICompatible({ name: 'assistant', baseURL: baseUrl.replace(/\/+$/, ''), fetch: (input, init) => requester(input instanceof Request ? input.url : String(input), init), ...(apiKey ? { apiKey } : {}) })
 }
 
 /** The text a provider refusal or a network failure carries: the provider's own words where it gave any. */
@@ -70,7 +73,13 @@ export class AssistantService {
   constructor(
     private readonly settings: InstanceSettingsService,
     private readonly pluginTools: McpToolsService,
+    private readonly configService: ConfigService,
   ) {}
+
+  /** Every request to the provider goes through the demo mode guard, as the other fetches of the server do. */
+  private requester(): Requester {
+    return requesterFor(this.configService.get<boolean>('demo_mode'))
+  }
 
   /** The provider in force, or a 404 while the Assistant is off: as for the MCP Server, there is nothing at the route until it is configured. */
   private async requireProvider(): Promise<ConfiguredAssistantProvider> {
@@ -96,7 +105,7 @@ export class AssistantService {
         abort.abort()
     })
     const result = streamText({
-      model: createAssistantProvider(provider)(provider.model),
+      model: createAssistantProvider(provider, this.requester())(provider.model),
       system: PLUGIN_TOOL_INSTRUCTIONS,
       // A turn the admin stopped, or one that failed, leaves a tool call without its answer in the conversation the browser sends back.
       messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
@@ -133,7 +142,7 @@ export class AssistantService {
     if (!baseUrl)
       throw new NotFoundException()
     try {
-      const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/models`, {
+      const response = await this.requester()(`${baseUrl.replace(/\/+$/, '')}/models`, {
         headers: { Accept: 'application/json', ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
         redirect: 'manual',
         signal: AbortSignal.timeout(MODELS_TIMEOUT_MS),
@@ -166,7 +175,7 @@ export class AssistantService {
   private async attempt(provider: ConfiguredAssistantProvider, withTool: boolean): Promise<unknown> {
     try {
       await generateText({
-        model: createAssistantProvider(provider)(provider.model),
+        model: createAssistantProvider(provider, this.requester())(provider.model),
         prompt: 'Reply with the single word: ok',
         maxOutputTokens: 16,
         maxRetries: 0,
