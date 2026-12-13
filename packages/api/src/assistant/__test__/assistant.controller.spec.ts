@@ -130,6 +130,13 @@ describe('the Assistant routes', () => {
       expect(received[0]!.body!.tools).toHaveLength(1)
     })
 
+    it('sends no token cap, which a reasoning model refuses under the name max_tokens', async () => {
+      handle = (request, response) => 'max_tokens' in request.body! || 'max_completion_tokens' in request.body! ? refuse(response, 400, 'unsupported max_tokens') : completion(response)
+      expect(await (await test()).json()).toEqual({ result: 'works' })
+      expect(received[0]!.body).not.toHaveProperty('max_tokens')
+      expect(received[0]!.body).not.toHaveProperty('max_completion_tokens')
+    })
+
     it('says the model rejects tools when the provider refuses the request with a tool but takes it without', async () => {
       handle = (request, response) => request.body?.tools ? refuse(response, 400, 'llama3 does not support tools') : completion(response)
       expect(await (await test()).json()).toEqual({ result: 'noTools' })
