@@ -97,7 +97,7 @@ function parseHostListEnv(name: string): string[] {
 function parseBaseUrlEnv(name: string): ParsedEnv<string | null> {
   const parsed = parseTextEnv(name)
   if (parsed.value !== null && !isSavableAssistantBaseUrl(parsed.value)) {
-    console.warn(`${name} is not an absolute http or https URL ("${parsed.value}"), and it is ignored`)
+    console.warn(`${name} is not an absolute http or https URL, and it is ignored`)
     return { value: null, source: 'default' }
   }
   return parsed
