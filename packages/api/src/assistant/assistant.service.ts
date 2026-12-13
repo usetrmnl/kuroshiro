@@ -233,7 +233,6 @@ export class AssistantService {
       await generateText({
         model: createAssistantProvider(provider, this.guardedFetch())(provider.model),
         prompt: 'Reply with the single word: ok',
-        maxOutputTokens: 16,
         maxRetries: 0,
         abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         ...(withTool ? { tools: { currentTime: connectionTestTool } } : {}),
