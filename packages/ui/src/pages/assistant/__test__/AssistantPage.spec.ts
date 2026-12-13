@@ -266,6 +266,18 @@ describe('the Assistant page', () => {
     await expect.poll(() => spoken(screen)).toEqual(['You Hello', 'Assistant Done.'])
   })
 
+  it('keeps a message that was typed and not sent through a visit to another page and back', async () => {
+    fakeAssistant()
+    const screen = await mountAssistant()
+    await input(screen).fill('Make the title of Morning weather smaller')
+
+    await screen.router.push('/nowhere')
+    await expect.element(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Assistant')
+    await screen.router.push('/assistant')
+
+    await expect.element(input(screen)).toHaveValue('Make the title of Morning weather smaller')
+  })
+
   it('goes on with a turn while the admin is on another page', async () => {
     const faked = fakeAssistant()
     const turn = faked.hold()

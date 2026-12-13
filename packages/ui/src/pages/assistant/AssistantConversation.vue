@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import Button from '@/components/Button.vue'
 import Notice from '@/components/Notice.vue'
 import Textarea from '@/components/Textarea.vue'
@@ -11,7 +11,7 @@ import { useFollowNewest } from './followNewest'
 import { pluginNamesIn, repeatable, toolCallsIn } from './toolCalls'
 
 const conversation = useConversation()
-const { messages, running, failure } = conversation
+const { messages, running, failure, draft } = conversation
 
 const pluginNames = computed(() => pluginNamesIn(toolCallsIn(messages.value)))
 const lastMessage = computed(() => messages.value.at(-1))
@@ -19,17 +19,16 @@ const canAskAgain = computed(() => repeatable(messages.value))
 
 useFollowNewest(messages)
 
-const entered = ref('')
 const composer = useTemplateRef('composer')
 
 const focusInput = () => composer.value?.querySelector('textarea')?.focus()
 
 function send() {
-  const text = entered.value.trim()
+  const text = draft.value.trim()
   if (running.value || !text)
     return focusInput()
   conversation.send(text)
-  entered.value = ''
+  draft.value = ''
 }
 
 /** Enter sends and Shift+Enter is a new line. Enter that only confirms a composed character (an IME) does neither. */
@@ -41,7 +40,7 @@ function sendOnEnter(event: KeyboardEvent) {
 }
 
 async function offer(prompt: string) {
-  entered.value = prompt
+  draft.value = prompt
   await nextTick()
   focusInput()
 }
@@ -92,7 +91,7 @@ defineExpose({ startOver })
 
   <form ref="composer" class="composer" @submit.prevent="send">
     <Textarea
-      v-model="entered"
+      v-model="draft"
       aria-label="Message to the Assistant"
       placeholder="Ask for a Plugin, or for a change to one"
       rows="3"
