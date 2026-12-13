@@ -4,7 +4,7 @@ larapaper ships an MCP server through which an AI client lists, creates, updates
 
 **Kuroshiro gets an MCP Server: an endpoint of the admin API, off by default, through which an AI client the admin runs reads, writes and renders Plugins. Kuroshiro talks to no language model itself.**
 
-- **Only the MCP Server.** There is no chat in the admin UI, no LLM provider and no provider key in Kuroshiro. The client and its model are the admin's, and so is the bill.
+- **Only the MCP Server.** There is no chat in the admin UI, no LLM provider and no provider key in Kuroshiro. The client and its model are the admin's, and so is the bill. _(Amended by ADR-0081: an optional Assistant in the admin UI talks to a provider the admin configures. The MCP Server itself is unchanged.)_
 - **It lives in the API, at `/mcp`.** One image stays the whole product, nothing is installed on the admin's machine, and the tools call the services the admin API calls, the renderer included. The transport is stateless HTTP on `@modelcontextprotocol/sdk`: no session is kept between calls.
 - **It is a route of the admin API and has no token of its own.** With no admin password it is open, as every admin route is; with one it asks for `Authorization: Bearer <password>`, as ADR-0079 decided for scripts. The cross-site guard of ADR-0075 applies to it. A token on `/mcp` alone would guard nothing that `/api/plugins` does not already hand out.
 - **Off by default.** A boolean Instance Setting turns it on, with `KUROSHIRO_MCP_ENABLED` as its fallback. While off, `/mcp` answers `404`.
