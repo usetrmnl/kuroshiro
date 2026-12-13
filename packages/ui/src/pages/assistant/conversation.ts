@@ -1,22 +1,36 @@
 import type { UIMessage } from 'ai'
 import type { App } from 'vue'
+import type { TurnEnding } from './turnEnding'
 import { useChat } from '@ai-sdk/vue'
 import { DefaultChatTransport } from 'ai'
-import { computed, effectScope, getCurrentInstance, ref } from 'vue'
+import { computed, effectScope, getCurrentInstance, ref, shallowRef } from 'vue'
 import { streamAssistantTurn } from '@/api/assistant'
+import { useInstanceFacts } from '@/reads/sharedReads'
+import { endingOf, failureOf, saysAssistantIsOff } from './turnEnding'
 
-export type TurnEnding = 'answered' | 'stopped' | 'failed'
+export type TurnOutcome = 'answered' | 'stopped' | 'failed'
 
-function startConversation() {
-  const lastEnding = ref<TurnEnding>()
+function startConversation(rereadInstanceFacts: () => void) {
+  const ending = shallowRef<TurnEnding>({})
+  const lastOutcome = ref<TurnOutcome>()
   const startingOver = ref(false)
   const chat = useChat<UIMessage>({
     transport: new DefaultChatTransport({ fetch: (_address, init) => streamAssistantTurn(init ?? {}) }),
-    onFinish({ isAbort, isError }) {
-      lastEnding.value = isAbort ? 'stopped' : isError ? 'failed' : 'answered'
+    onFinish({ message, finishReason, isAbort, isError }) {
+      ending.value = isAbort || isError ? {} : endingOf(message, finishReason)
+      lastOutcome.value = isAbort ? 'stopped' : isError || ending.value.failure ? 'failed' : 'answered'
+    },
+    onError(error) {
+      if (saysAssistantIsOff(error))
+        rereadInstanceFacts()
     },
   })
   const running = computed(() => chat.status.value === 'submitted' || chat.status.value === 'streaming')
+
+  function forgetEnding() {
+    ending.value = {}
+    chat.clearError()
+  }
 
   return {
     messages: chat.messages,
@@ -24,11 +38,17 @@ function startConversation() {
     draft: ref(''),
     /** A turn is under way: sent and not yet answered, or being answered. */
     running,
-    /** How the last turn ended. Nothing while a turn runs, in a conversation that holds no message and while it is started over. */
-    ending: computed(() => (running.value || startingOver.value || chat.messages.value.length === 0 ? undefined : lastEnding.value)),
-    /** Why the last turn ended without an answer, in the provider's or the API client's words. */
-    failure: computed(() => chat.error.value?.message),
+    /** Why the last turn ended without an answer, and what may put it right. */
+    failure: computed(() => chat.error.value ? failureOf(chat.error.value) : ending.value.failure),
+    /** What there is to say under a turn that ended by itself and left no reply to read. */
+    closingNote: computed(() => ending.value.note),
+    /**
+     * How the last turn ended, for a screen reader. Nothing while a turn runs, in a conversation that holds no message
+     * and while it is started over, and nothing for a turn whose closing note already says it.
+     */
+    outcome: computed(() => (running.value || startingOver.value || ending.value.note || chat.messages.value.length === 0 ? undefined : lastOutcome.value)),
     send(text: string) {
+      forgetEnding()
       void chat.sendMessage({ text })
     },
     stop() {
@@ -36,13 +56,13 @@ function startConversation() {
     },
     /** Asks again for the answer the last turn did not get. */
     retry() {
-      chat.clearError()
+      forgetEnding()
       void chat.regenerate()
     },
     async startOver() {
       startingOver.value = true
       await chat.stop()
-      chat.clearError()
+      forgetEnding()
       chat.messages.value = []
       startingOver.value = false
     },
@@ -66,8 +86,9 @@ export function useConversation(): Conversation {
   const held = conversations.get(app)
   if (held)
     return held
+  const facts = useInstanceFacts()
   const scope = effectScope(true)
-  const conversation = scope.run(startConversation)!
+  const conversation = scope.run(() => startConversation(() => void facts.reload()))!
   conversations.set(app, conversation)
   app.onUnmount(() => {
     conversation.stop()

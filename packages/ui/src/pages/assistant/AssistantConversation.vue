@@ -11,11 +11,10 @@ import { useFollowNewest } from './followNewest'
 import { pluginNamesIn, repeatable, toolCallsIn } from './toolCalls'
 
 const conversation = useConversation()
-const { messages, running, failure, ending, draft } = conversation
+const { messages, running, failure, closingNote, outcome, draft } = conversation
 
 const pluginNames = computed(() => pluginNamesIn(toolCallsIn(messages.value)))
 const lastMessage = computed(() => messages.value.at(-1))
-const canAskAgain = computed(() => repeatable(messages.value))
 
 useFollowNewest(messages)
 
@@ -73,6 +72,13 @@ async function startOver() {
   focusInput()
 }
 
+/** The button of a failed turn's notice. A turn that made a tool call is not asked again. */
+const remedy = computed(() => {
+  if (failure.value?.remedy === 'new-conversation')
+    return { label: 'New conversation', act: startOver }
+  return repeatable(messages.value) ? { label: 'Try again', act: retry } : undefined
+})
+
 defineExpose({ startOver })
 </script>
 
@@ -103,15 +109,18 @@ defineExpose({ startOver })
       The Assistant is working
     </LoadingLine>
     <p class="turn-ended visually-hidden" role="status">
-      {{ ending ? TURN_ENDED[ending] : '' }}
+      {{ outcome ? TURN_ENDED[outcome] : '' }}
+    </p>
+    <p class="closing" role="status">
+      {{ closingNote }}
     </p>
     <Notice
       v-if="failure"
       class="failed"
       title="The Assistant did not answer."
-      :reason="failure"
-      :action="canAskAgain ? 'Try again' : undefined"
-      @act="retry"
+      :reason="failure.reason"
+      :action="remedy?.label"
+      @act="remedy?.act()"
     />
   </section>
 
@@ -178,6 +187,15 @@ defineExpose({ startOver })
   .working {
     min-height: var(--control-height);
     margin-top: var(--space-3);
+  }
+
+  .closing {
+    max-width: var(--measure);
+    color: var(--color-ink-soft);
+  }
+
+  .closing:not(:empty) {
+    padding-block: var(--space-3);
   }
 
   .failed {

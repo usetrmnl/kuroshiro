@@ -1,4 +1,5 @@
-import type { TurnEnding } from './conversation'
+import type { TurnOutcome } from './conversation'
+import { ASSISTANT_STEP_LIMIT } from 'kuroshiro-shared'
 
 /** What an empty conversation offers. Pressing one fills the input; nothing is sent until the admin sends it. */
 export const EXAMPLE_PROMPTS = [
@@ -11,8 +12,18 @@ export const WHAT_THE_ASSISTANT_DOES = 'It lists and reads your Plugins, creates
 
 export const WRITES_ARE_NOT_CONFIRMED = 'A change it makes to a Plugin is saved at once, without asking, and there is no undo.'
 
+export const STOPPED_AT_THE_STEP_LIMIT = `It stopped after ${ASSISTANT_STEP_LIMIT} steps. Send a message to let it go on.`
+
+export const ENDED_WITHOUT_A_REPLY = 'It ended its turn without a reply. Send a message to ask again.'
+
+export const ANSWER_BROKE_OFF = 'The answer broke off before it was finished.'
+
+export const ASSISTANT_TURNED_OFF = 'The Assistant has been turned off.'
+
+export const CONVERSATION_TOO_LARGE = 'The conversation has grown too large to send.'
+
 /** What a screen reader is told when a turn ends: the reply itself is not read out as it streams in. */
-export const TURN_ENDED: Record<TurnEnding, string> = {
+export const TURN_ENDED: Record<TurnOutcome, string> = {
   answered: 'The Assistant answered.',
   stopped: 'The Assistant was stopped.',
   failed: 'The Assistant did not answer.',
