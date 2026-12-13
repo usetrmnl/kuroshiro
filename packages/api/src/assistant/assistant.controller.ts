@@ -1,5 +1,6 @@
+import type { Response } from 'express'
 import type { AssistantModelsResponse, AssistantTestResponse } from 'kuroshiro-shared'
-import { Controller, Get, HttpCode, Post } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Post, Res } from '@nestjs/common'
 import { AssistantService } from './assistant.service.js'
 
 /** The Assistant's provider checks (ADR-0081): both work on the saved Settings, so the key never travels back from the browser, and both answer 404 while the Assistant is off. */
@@ -10,6 +11,12 @@ export class AssistantController {
   @Get('models')
   async models(): Promise<AssistantModelsResponse> {
     return this.assistant.listModels()
+  }
+
+  /** One turn of the conversation, streamed in the AI SDK's UI message protocol: the one route whose body and answer are not types of `kuroshiro-shared` (ADR-0081). */
+  @Post('chat')
+  async chat(@Body() body: unknown, @Res() response: Response): Promise<void> {
+    await this.assistant.streamTurn(body, response)
   }
 
   @Post('test')

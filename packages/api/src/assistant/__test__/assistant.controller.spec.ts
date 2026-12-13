@@ -4,6 +4,7 @@ import type { HttpTestApp } from '../../test/httpApp.js'
 import { Buffer } from 'node:buffer'
 import { createServer } from 'node:http'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { McpToolsService } from '../../mcp/mcp-tools.service.js'
 import { InstanceSettingsService } from '../../settings/instance-settings.service.js'
 import { createHttpTestApp } from '../../test/httpApp.js'
 import { AssistantController } from '../assistant.controller.js'
@@ -60,7 +61,7 @@ describe('the Assistant routes', () => {
     baseUrl = `http://127.0.0.1:${(provider.address() as AddressInfo).port}/v1`
     const metadata = {
       controllers: [AssistantController],
-      providers: [AssistantService, { provide: InstanceSettingsService, useValue: { resolveAssistantProvider: async () => configured } }],
+      providers: [AssistantService, { provide: McpToolsService, useValue: {} }, { provide: InstanceSettingsService, useValue: { resolveAssistantProvider: async () => configured } }],
     }
     open = await createHttpTestApp(metadata as never)
     locked = await createHttpTestApp(metadata as never, PASSWORD)

@@ -1,13 +1,20 @@
+import type { ToolSet, UIMessage } from 'ai'
 import type { AssistantModelsResponse, AssistantTestResponse } from 'kuroshiro-shared'
+import type { ServerResponse } from 'node:http'
 import type { AssistantProvider } from '../settings/instance-settings.service.js'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
-import { Injectable, NotFoundException } from '@nestjs/common'
-import { APICallError, generateText, tool } from 'ai'
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { APICallError, convertToModelMessages, generateText, isStepCount, pipeUIMessageStreamToResponse, streamText, tool, toUIMessageStream, validateUIMessages } from 'ai'
 import { z } from 'zod'
+import { McpToolsService } from '../mcp/mcp-tools.service.js'
+import { PLUGIN_TOOL_INSTRUCTIONS } from '../mcp/plugin-tools.js'
 import { InstanceSettingsService } from '../settings/instance-settings.service.js'
+import { assistantTools } from './assistant-tools.js'
 
 const REQUEST_TIMEOUT_MS = 30_000
 const MODELS_TIMEOUT_MS = 10_000
+/** A turn ends after this many steps: a model call, then the tools it asked for (ADR-0081). */
+export const ASSISTANT_STEP_LIMIT = 20
 
 /** A provider with a base URL and a model in force, as the Assistant uses it. */
 export interface ConfiguredAssistantProvider {
@@ -60,7 +67,10 @@ const connectionTestTool = tool({
 
 @Injectable()
 export class AssistantService {
-  constructor(private readonly settings: InstanceSettingsService) {}
+  constructor(
+    private readonly settings: InstanceSettingsService,
+    private readonly pluginTools: McpToolsService,
+  ) {}
 
   /** The provider in force, or a 404 while the Assistant is off: as for the MCP Server, there is nothing at the route until it is configured. */
   private async requireProvider(): Promise<ConfiguredAssistantProvider> {
@@ -68,6 +78,49 @@ export class AssistantService {
     if (!baseUrl || !model)
       throw new NotFoundException()
     return { baseUrl, model, apiKey }
+  }
+
+  /**
+   * One turn of the conversation (ADR-0081): the browser sends all of it as UI messages, the model runs against the
+   * configured provider with the six Plugin tools, and the AI SDK's UI message stream is piped onto the response.
+   * Nothing is stored. A provider error ends the stream with the provider's own words. Aborting the request aborts
+   * the provider request.
+   */
+  async streamTurn(body: unknown, response: ServerResponse): Promise<void> {
+    const provider = await this.requireProvider()
+    const tools = assistantTools(this.pluginTools)
+    const messages = await this.readMessages(body, tools)
+    const abort = new AbortController()
+    response.on('close', () => {
+      if (!response.writableFinished)
+        abort.abort()
+    })
+    const result = streamText({
+      model: createAssistantProvider(provider)(provider.model),
+      system: PLUGIN_TOOL_INSTRUCTIONS,
+      messages: await convertToModelMessages(messages, { tools }),
+      tools,
+      stopWhen: isStepCount(ASSISTANT_STEP_LIMIT),
+      maxRetries: 0,
+      abortSignal: abort.signal,
+      onError: () => {},
+    })
+    await pipeUIMessageStreamToResponse({
+      response,
+      stream: toUIMessageStream({ stream: result.stream, tools, onError: refusalText, redactToolErrors: false }),
+    })
+  }
+
+  private async readMessages(body: unknown, tools: ToolSet): Promise<UIMessage[]> {
+    const messages = (body as { messages?: unknown } | null)?.messages
+    if (!Array.isArray(messages) || messages.length === 0)
+      throw new BadRequestException('Send the conversation as { messages: [...] }, with at least one message.')
+    try {
+      return await validateUIMessages({ messages, tools })
+    }
+    catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : 'The conversation is not a list of UI messages.')
+    }
   }
 
   /** The model names the provider lists at `/models`. A provider with no list, one that refuses and one that cannot be reached all answer none. */

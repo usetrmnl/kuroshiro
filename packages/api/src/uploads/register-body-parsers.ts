@@ -5,6 +5,9 @@ import { uploadTooLarge } from './limited-file-interceptor.js'
 import { JSON_BODY_BYTES, UPLOAD_LIMITS } from './upload-limits.js'
 
 const WEBHOOK_PATH = /^\/api\/webhook\//
+const ASSISTANT_CHAT_PATH = '/api/assistant/chat'
+/** A conversation carries every render it shows, as base64 PNGs. */
+const ASSISTANT_CHAT_BYTES = 32 * 1024 * 1024
 
 function webhookJson(req: Request, res: Response, next: NextFunction): void {
   json({ limit: UPLOAD_LIMITS.webhookBodyBytes })(req, res, (error?: unknown) => {
@@ -21,6 +24,10 @@ function webhookJson(req: Request, res: Response, next: NextFunction): void {
  */
 export function registerBodyParsers(app: NestExpressApplication): void {
   const regularJson = json({ limit: JSON_BODY_BYTES })
-  app.use((req: Request, res: Response, next: NextFunction) =>
-    WEBHOOK_PATH.test(req.path) ? webhookJson(req, res, next) : regularJson(req, res, next))
+  const chatJson = json({ limit: ASSISTANT_CHAT_BYTES })
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (WEBHOOK_PATH.test(req.path))
+      return webhookJson(req, res, next)
+    return (req.path === ASSISTANT_CHAT_PATH ? chatJson : regularJson)(req, res, next)
+  })
 }

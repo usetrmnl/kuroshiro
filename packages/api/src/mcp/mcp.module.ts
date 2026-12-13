@@ -8,5 +8,6 @@ import { McpController } from './mcp.controller.js'
   imports: [PluginsModule, SettingsModule],
   controllers: [McpController],
   providers: [McpToolsService],
+  exports: [McpToolsService],
 })
 export class McpModule {}
