@@ -42,7 +42,12 @@ export function reasoned(text: string): UIMessageChunk[] {
   return [{ type: 'reasoning-start', id }, { type: 'reasoning-delta', id, delta: text }, { type: 'reasoning-end', id }]
 }
 
-/** The end of an answer as the API sends it: `tool-calls` is a turn that reached the step limit. Last in an answer, it stands in for the "stop" every other answer ends with. */
+/** The marks of `count` steps the model took before what follows, each a model call and its tools, with nothing of them shown. */
+export function afterSteps(count: number): UIMessageChunk[] {
+  return Array.from({ length: count }, (): UIMessageChunk[] => [{ type: 'finish-step' }, { type: 'start-step' }]).flat()
+}
+
+/** The end of an answer as the API sends it. Last in an answer, it stands in for the "stop" every other answer ends with. */
 export function ended(finishReason: FinishReason): UIMessageChunk[] {
   return [{ type: 'finish-step' }, { type: 'finish', finishReason }]
 }

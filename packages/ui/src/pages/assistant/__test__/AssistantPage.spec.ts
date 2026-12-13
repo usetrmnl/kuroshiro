@@ -7,7 +7,7 @@ import { fakeShellReads, mountApp } from '@/testing/app'
 import { buildInstanceFacts } from '@/testing/fixtures/instance'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { EXAMPLE_PROMPTS } from '../assistantWording'
-import { ask, called, calling, ended, fakeAssistant, input, mountAssistant, reasoned, refused, RENDERED, said, spoken, toolCalls } from './assistantHarness'
+import { afterSteps, ask, called, calling, ended, fakeAssistant, input, mountAssistant, reasoned, refused, RENDERED, said, spoken, toolCalls } from './assistantHarness'
 
 const WEATHER = { id: 'weather', name: 'Morning weather' }
 
@@ -462,13 +462,36 @@ describe('the Assistant page', () => {
 
   describe('a turn that ends without a reply', () => {
     it('says that it stopped at the step limit', async () => {
-      fakeAssistant([called('call-1', 'get-plugin', { id: 'weather' }, WEATHER), ended('tool-calls')])
+      fakeAssistant([afterSteps(19), called('call-1', 'get-plugin', { id: 'weather' }, WEATHER), ended('tool-calls')])
       const screen = await mountAssistant()
       await ask(screen, 'Keep improving Morning weather.')
 
       await expect.element(closingNote(screen)).toHaveTextContent('It stopped after 20 steps. Send a message to let it go on.')
       expect(toolCalls(screen)).toEqual([{ line: 'Read Morning weather', opens: '/plugins/weather' }])
       expect(screen.getByRole('alert').query()).toBeNull()
+    })
+
+    it('says so too for a provider that ends its last step on a tool call with "stop"', async () => {
+      fakeAssistant([afterSteps(19), called('call-1', 'get-plugin', { id: 'weather' }, WEATHER)])
+      const screen = await mountAssistant()
+      await ask(screen, 'Keep improving Morning weather.')
+
+      await expect.element(closingNote(screen)).toHaveTextContent('It stopped after 20 steps. Send a message to let it go on.')
+    })
+
+    it('says nothing of the step limit under a turn that replied in its last step, or ended on a tool call before it', async () => {
+      fakeAssistant([afterSteps(19), said('All done.')], [called('call-1', 'get-plugin', { id: 'weather' }, WEATHER), ended('tool-calls')])
+      const screen = await mountAssistant()
+      await ask(screen, 'Keep improving Morning weather.')
+      await expect.element(screen.getByText('All done.')).toBeVisible()
+      await expect.element(screen.getByRole('button', { name: 'Send' })).toBeVisible()
+      expect(closingNote(screen).element().textContent).toBe('')
+
+      await ask(screen, 'Read it once more.')
+      await expect.poll(() => toolCalls(screen)).toHaveLength(1)
+      await expect.element(screen.getByRole('button', { name: 'Send' })).toBeVisible()
+
+      expect(closingNote(screen).element().textContent).toBe('')
     })
 
     it('says so when the model answered nothing', async () => {
@@ -536,7 +559,8 @@ describe('the Assistant page', () => {
       called('call-2', 'render-plugin', { id: 'weather' }, RENDERED),
       refused('call-3', 'update-plugin', { id: 'weather' }, '{ "statusCode": 400, "code": "validation", "fields": [{ "path": "templates.0.liquidMarkup", "message": "A Template needs markup." }] }'),
       said('Created **Morning weather**:\n\n1. a `full` Template\n2. one Data Source\n\n```liquid\n<div class="title title--large">{{ current.temperature_2m }} °C in a line that is long enough to scroll</div>\n```\n\n| Size | Template |\n|---|---|\n| full | yes |'),
-      ended('tool-calls'),
+      afterSteps(19),
+      called('call-4', 'get-plugin', { id: 'weather' }, WEATHER),
     ])
     const screen = await mountAssistant()
     await expectAccessible()

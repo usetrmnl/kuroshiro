@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { fakeShellReads, mountApp } from '@/testing/app'
 import { expectPageScreenshots } from '@/testing/screenshots'
-import { askByKeyboard, called, ended, fakeAssistant, mountAssistant, refused, RENDERED, said } from './__test__/assistantHarness'
+import { afterSteps, askByKeyboard, called, fakeAssistant, mountAssistant, refused, RENDERED, said } from './__test__/assistantHarness'
 
 const WEATHER = { id: 'weather', name: 'Morning weather' }
 
@@ -35,7 +35,7 @@ describe('the Assistant page', () => {
   })
 
   it('with a turn the step limit ended and a turn that failed', async () => {
-    fakeAssistant([called('call-1', 'get-plugin', { id: 'weather' }, WEATHER), called('call-2', 'update-plugin', { id: 'weather', templates: [] }, WEATHER), ended('tool-calls')])
+    fakeAssistant([afterSteps(19), called('call-1', 'get-plugin', { id: 'weather' }, WEATHER), called('call-2', 'update-plugin', { id: 'weather', templates: [] }, WEATHER)])
     const screen = await mountAssistant()
     await expect.element(screen.getByRole('banner').getByRole('link', { name: 'Kitchen' })).toBeVisible()
     await askByKeyboard(screen, 'Keep improving Morning weather until it is perfect.')

@@ -1,6 +1,7 @@
 import type { FinishReason, TextUIPart, UIMessage } from 'ai'
 import type { ToolCallPart } from './toolCalls'
 import { isToolUIPart } from 'ai'
+import { ASSISTANT_STEP_LIMIT } from 'kuroshiro-shared'
 import { isRefusal } from '@/api/client'
 import { ANSWER_BROKE_OFF, ASSISTANT_TURNED_OFF, CONVERSATION_TOO_LARGE, ENDED_WITHOUT_A_REPLY, STOPPED_AT_THE_STEP_LIMIT } from './assistantWording'
 
@@ -35,14 +36,23 @@ export interface TurnEnding {
 }
 
 /**
+ * Whether the step limit ended the turn: it took every step it may and its last one called a tool, where any other turn
+ * ends on a step that calls none. The steps are counted, since the finish reason of a step is the provider's own word.
+ */
+function endedAtTheStepLimit(reply: UIMessage) {
+  const steps = reply.parts.filter(part => part.type === 'step-start').length
+  const last = reply.parts.at(-1)
+  return steps >= ASSISTANT_STEP_LIMIT && last !== undefined && isToolUIPart(last)
+}
+
+/**
  * How a turn ended whose stream ran out by itself. `reply` is what the turn added to the conversation, and
- * `finishReason` what the stream's `finish` named: without one the stream was cut before its end, and
- * `tool-calls` is a turn the step limit ended, since any other turn ends on a step that calls no tool.
+ * `finishReason` what the stream's `finish` named: without one the stream was cut before its end.
  */
 export function endingOf(reply: UIMessage, finishReason: FinishReason | undefined): TurnEnding {
   if (finishReason === undefined)
     return { failure: { reason: ANSWER_BROKE_OFF, remedy: 'ask-again' } }
-  if (finishReason === 'tool-calls')
+  if (endedAtTheStepLimit(reply))
     return { note: STOPPED_AT_THE_STEP_LIMIT }
   return reply.parts.some(isShown) ? {} : { note: ENDED_WITHOUT_A_REPLY }
 }

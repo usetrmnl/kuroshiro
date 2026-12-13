@@ -15,12 +15,6 @@ const { messages, running, failure, closingNote } = conversation
 
 const pluginNames = computed(() => pluginNamesIn(toolCallsIn(messages.value)))
 const lastMessage = computed(() => messages.value.at(-1))
-const startsOver = computed(() => failure.value?.remedy === 'new-conversation')
-const remedy = computed(() => {
-  if (startsOver.value)
-    return 'New conversation'
-  return repeatable(messages.value) ? 'Try again' : undefined
-})
 
 useFollowNewest(messages)
 
@@ -55,6 +49,13 @@ async function startOver() {
   await conversation.startOver()
   focusInput()
 }
+
+/** The button of a failed turn's notice. A turn that made a tool call is not asked again. */
+const remedy = computed(() => {
+  if (failure.value?.remedy === 'new-conversation')
+    return { label: 'New conversation', act: startOver }
+  return repeatable(messages.value) ? { label: 'Try again', act: conversation.retry } : undefined
+})
 
 defineExpose({ startOver })
 </script>
@@ -93,8 +94,8 @@ defineExpose({ startOver })
       class="failed"
       title="The Assistant did not answer."
       :reason="failure.reason"
-      :action="remedy"
-      @act="startsOver ? startOver() : conversation.retry()"
+      :action="remedy?.label"
+      @act="remedy?.act()"
     />
   </section>
 

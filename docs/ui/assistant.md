@@ -68,7 +68,7 @@ A turn that ended by itself and left no reply to read gets one soft line under i
 
 | The turn | Says |
 |---|---|
-| Ended at the step limit, on a tool call | "It stopped after 20 steps. Send a message to let it go on." |
+| Took all of its 20 steps and ended the last on a tool call | "It stopped after 20 steps. Send a message to let it go on." |
 | Ended with nothing to show: the model answered nothing, or only reasoned | "It ended its turn without a reply. Send a message to ask again." |
 
 A turn that replied, one the admin stopped and one that failed get no note.
