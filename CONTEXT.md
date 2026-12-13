@@ -165,11 +165,11 @@ The read-only action that produces a Configuration Archive from the running inst
 _Avoid_: Dump, snapshot (see Configuration Archive)
 
 **Redacted Archive**:
-A Configuration Archive whose secrets — Data Source header values, Device API keys and mirror API keys, password-type Field Values, Webhook Tokens — have each been replaced by the Redaction Sentinel, with the manifest marked `redacted`. Everything else, including header keys and Data Source `url`/`body`, is exported as-is. Safe to share or diff; a degraded source for a fresh-instance restore.
+A Configuration Archive whose secrets — Data Source header values, Device API keys and mirror API keys, password-type Field Values, Webhook Tokens and the Assistant's API key — have each been replaced by the Redaction Sentinel, with the manifest marked `redacted`. Everything else, including header keys and Data Source `url`/`body`, is exported as-is. Safe to share or diff; a degraded source for a fresh-instance restore.
 _Avoid_: Sanitized, scrubbed, anonymized (nothing but credentials is removed)
 
 **Redaction Sentinel**:
-The one fixed string Configuration Export writes in place of every redacted secret and Configuration Import recognises in any redactable field. On import it means "keep the value the target already has"; where the target has none, the field falls back (header dropped, password Field Value left unset, mirror API key unset, Device API key or Webhook Token freshly generated) and the import summary carries a warning for it.
+The one fixed string Configuration Export writes in place of every redacted secret and Configuration Import recognises in any redactable field. On import it means "keep the value the target already has"; where the target has none, the field falls back (header dropped, password Field Value left unset, mirror API key unset, Assistant API key unset, Device API key or Webhook Token freshly generated) and the import summary carries a warning for it.
 _Avoid_: Placeholder, mask, `***`
 
 **Configuration Import**:

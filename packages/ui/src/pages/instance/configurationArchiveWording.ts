@@ -92,6 +92,8 @@ export function wordWarning(warning: ImportWarning): string {
       return `${possessive(warning.device.name)} API key was redacted. ${warning.device.name} gets a new one and has to be set up again.`
     case 'device-apikeys-kept':
       return 'Devices that already existed here kept their current API keys.'
+    case 'assistant-api-key-redacted':
+      return 'The Assistant\'s API key was redacted and is left unset. Enter it in Instance Settings before using the Assistant.'
     case 'webhook-token-redacted':
       return `The Webhook Token of ${warning.plugin.name} was redacted. It gets a new Webhook URL; whatever posts to it needs the new one.`
     case 'header-redacted':
