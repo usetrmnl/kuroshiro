@@ -21,6 +21,7 @@ describe('the Assistant page', () => {
       fakeShellReads()
       const screen = await mountApp({ at: '/assistant' })
       await expect.element(screen.getByRole('heading', { name: 'The Assistant is off' })).toBeVisible()
+      await expect.element(screen.getByRole('banner').getByRole('link', { name: 'Kitchen' })).toBeVisible()
 
       expect(mainLinks(screen)).toEqual(['Kitchen', 'Connect a Device', 'Plugins', 'Instance'])
     })
@@ -40,6 +41,7 @@ describe('the Assistant page', () => {
     fakeAssistant()
     const screen = await mountAssistant()
 
+    await expect.element(screen.getByRole('banner').getByRole('link', { name: 'Kitchen' })).toBeVisible()
     expect(mainLinks(screen)).toEqual(['Kitchen', 'Connect a Device', 'Plugins', 'Assistant', 'Instance'])
     await expect.element(screen.getByRole('banner').getByRole('link', { name: 'Assistant' })).toHaveAttribute('aria-current', 'page')
     expect(document.title).toBe('Assistant · Kuroshiro')
