@@ -4,6 +4,7 @@ import type { HttpTestApp } from '../../test/httpApp.js'
 import { Buffer } from 'node:buffer'
 import { createServer } from 'node:http'
 import { Logger } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
 import { CONFIGURATION_REDACTION_SENTINEL as SENTINEL } from 'kuroshiro-shared'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { McpToolsService } from '../../mcp/mcp-tools.service.js'
@@ -60,6 +61,7 @@ describe('the Assistant chat route', () => {
   let configured: { baseUrl: string | null, model: string | null, apiKey: string | null }
   let open: HttpTestApp
   let locked: HttpTestApp
+  let demoMode = false
   const plugins = { build: vi.fn(), update: vi.fn(), requireWhole: vi.fn() }
   const reads = { list: vi.fn(), detail: vi.fn() }
   const preview = { previewData: vi.fn() }
@@ -89,6 +91,7 @@ describe('the Assistant chat route', () => {
         McpToolsService,
         { provide: InstanceSettingsService, useValue: { resolveAssistantProvider: async () => configured, resolveMcpEnabled: async () => false } },
         { provide: PluginsService, useValue: plugins },
+        { provide: ConfigService, useValue: { get: () => demoMode } },
         { provide: PluginReadsService, useValue: reads },
         { provide: PluginPreviewDataService, useValue: preview },
         { provide: PluginDraftRenderService, useValue: draftRender },
@@ -247,6 +250,19 @@ describe('the Assistant chat route', () => {
     expect(text).toContain('"type":"error"')
     expect(text).toContain('Incorrect API key provided')
     expect(text).not.toContain('sk-secret')
+  })
+
+  it('keeps a turn off a private address in demo mode, and ends the stream with the guard\'s text', async () => {
+    demoMode = true
+    try {
+      const text = await (await chat()).text()
+      expect(text).toContain('"type":"error"')
+      expect(text).toContain('not allowed in demo mode')
+      expect(received).toHaveLength(0)
+    }
+    finally {
+      demoMode = false
+    }
   })
 
   it('ends the stream with an error chunk when the provider drops the connection after some text, and logs no internal error', async () => {

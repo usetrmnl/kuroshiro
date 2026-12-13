@@ -53,6 +53,16 @@ describe('toolCallStory', () => {
       .toEqual({ name: 'this Plugin', to: '/plugins/weather' })
   })
 
+  it.each(['preview-plugin-data', 'render-plugin'])('does not take the instance name override of %s for the Plugin\'s name', (tool) => {
+    expect(toolCallStory(call(tool, { input: { id: 'weather', name: 'Kitchen wall' } }), noNames, true).plugin)
+      .toEqual({ name: 'this Plugin', to: '/plugins/weather' })
+  })
+
+  it('names a Plugin that is being changed by the name it is given', () => {
+    expect(toolCallStory(call('update-plugin', { state: 'input-available', input: { id: 'weather', name: 'Weather at dawn' }, output: undefined }), noNames, true).plugin)
+      .toEqual({ name: 'Weather at dawn', to: '/plugins/weather' })
+  })
+
   it('has no Plugin for the list', () => {
     expect(toolCallStory(call('list-plugins', { output: [WEATHER] }), noNames, true)).toEqual({ state: 'done', words: 'Listed the Plugins' })
   })
