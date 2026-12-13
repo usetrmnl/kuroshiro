@@ -16,6 +16,7 @@ function toCallToolResult(outcome: ToolOutcome): CallToolResult {
     case 'image':
       return { content: [{ type: 'image', data: outcome.png.toString('base64'), mimeType: 'image/png' }] }
     case 'liquid-error':
+    case 'failure':
       return { isError: true, content: [{ type: 'text', text: outcome.text }] }
   }
 }
