@@ -133,7 +133,7 @@ export class AssistantService {
   /**
    * One turn of the conversation (ADR-0081): the browser sends all of it as UI messages, the model runs against the
    * configured provider with the six Plugin tools, and the AI SDK's UI message stream is piped onto the response.
-   * Nothing is stored. A provider error ends the stream with the provider's own words. Aborting the request aborts
+   * Nothing is stored. A provider error, a connection dropped part-way and a provider that does not answer in time each end the stream with an `error` chunk; a keep-alive comment keeps a proxy from cutting a quiet stream. Aborting the request aborts
    * the provider request.
    */
   async streamTurn(body: unknown, response: ServerResponse): Promise<void> {
