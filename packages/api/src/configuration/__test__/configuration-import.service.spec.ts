@@ -546,6 +546,19 @@ describe('configurationImportService', () => {
     expect([...backing.get('InstanceSettings')!.values()][0]).toMatchObject({ assistantBaseUrl: null, assistantModel: null, assistantApiKey: null })
   })
 
+  it('warns that the Assistant API key is left unset when a sentinel meets a target without one, and not when the target has a key', async () => {
+    const redacted = { settings: { assistantBaseUrl: 'http://y/v1', assistantModel: 'm', assistantApiKey: CONFIGURATION_REDACTION_SENTINEL } }
+
+    const unset = await service.importFromZip(buildArchive(redacted))
+    expect(unset.warnings).toEqual([{ kind: 'assistant-api-key-redacted' }])
+    expect([...backing.get('InstanceSettings')!.values()][0]).toMatchObject({ assistantApiKey: null })
+
+    await service.importFromZip(buildArchive({ settings: { assistantApiKey: 'sk-full' } }))
+    const kept = await service.importFromZip(buildArchive(redacted))
+    expect(kept.warnings).toEqual([])
+    expect([...backing.get('InstanceSettings')!.values()][0]).toMatchObject({ assistantApiKey: 'sk-full' })
+  })
+
   it('imports an overridden Reminder Interval', async () => {
     await service.importFromZip(buildArchive({ settings: { alertReminderHours: 12 } }))
 
