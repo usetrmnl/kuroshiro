@@ -9,6 +9,7 @@ export type TurnEnding = 'answered' | 'stopped' | 'failed'
 
 function startConversation() {
   const lastEnding = ref<TurnEnding>()
+  const startingOver = ref(false)
   const chat = useChat<UIMessage>({
     transport: new DefaultChatTransport({ fetch: (_address, init) => streamAssistantTurn(init ?? {}) }),
     onFinish({ isAbort, isError }) {
@@ -21,8 +22,8 @@ function startConversation() {
     messages: chat.messages,
     /** A turn is under way: sent and not yet answered, or being answered. */
     running,
-    /** How the last turn ended. Nothing while a turn runs, and nothing in a conversation that holds no message. */
-    ended: computed(() => (running.value || chat.messages.value.length === 0 ? undefined : lastEnding.value)),
+    /** How the last turn ended. Nothing while a turn runs, in a conversation that holds no message and while it is started over. */
+    ending: computed(() => (running.value || startingOver.value || chat.messages.value.length === 0 ? undefined : lastEnding.value)),
     /** Why the last turn ended without an answer, in the provider's or the API client's words. */
     failure: computed(() => chat.error.value?.message),
     send(text: string) {
@@ -37,9 +38,11 @@ function startConversation() {
       void chat.regenerate()
     },
     async startOver() {
+      startingOver.value = true
       await chat.stop()
       chat.clearError()
       chat.messages.value = []
+      startingOver.value = false
     },
   }
 }

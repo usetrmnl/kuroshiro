@@ -7,7 +7,7 @@ import { fakeShellReads, mountApp } from '@/testing/app'
 import { buildInstanceFacts } from '@/testing/fixtures/instance'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { EXAMPLE_PROMPTS } from '../assistantWording'
-import { announced, ask, called, calling, fakeAssistant, input, mountAssistant, refused, RENDERED, said, spoken, toolCalls } from './assistantHarness'
+import { announced, ask, called, calling, fakeAssistant, input, mountAssistant, refused, RENDERED, said, spoken, toolCalls, turnEnded } from './assistantHarness'
 
 const WEATHER = { id: 'weather', name: 'Morning weather' }
 
@@ -216,10 +216,12 @@ describe('the Assistant page', () => {
     it('says that the Assistant answered, in a status region that holds none of the reply', async () => {
       fakeAssistant([said('Two Plugins.')])
       const screen = await mountAssistant()
+      const region = turnEnded(screen)
 
       await ask(screen, 'How many Plugins do I have?')
 
       await expect.element(screen.getByRole('status').filter({ hasText: 'The Assistant answered.' })).toBeInTheDocument()
+      expect(screen.getByRole('status').filter({ hasText: 'The Assistant answered.' }).element()).toBe(region)
       expect(announced(screen)).toBe('The Assistant answered.')
       expect(screen.getByText('Two Plugins.').element().closest('[role=status], [aria-live]')).toBeNull()
     })
@@ -253,19 +255,35 @@ describe('the Assistant page', () => {
       await expect.poll(() => announced(screen)).toBe('The Assistant did not answer.')
     })
 
-    it('says it again for the next turn, and nothing once the conversation is started over', async () => {
+    it('says it again for the next turn', async () => {
       const faked = fakeAssistant()
       const screen = await mountAssistant()
       await ask(screen, 'Hello')
       await expect.poll(() => announced(screen)).toBe('The Assistant answered.')
 
-      faked.hold()
+      const turn = faked.hold()
       await ask(screen, 'Hello again')
       await expect.poll(() => announced(screen)).toBe('')
+      await turn.finish()
+
+      await expect.poll(() => announced(screen)).toBe('The Assistant answered.')
+    })
+
+    it('says nothing when "New conversation" ends a running turn', async () => {
+      const faked = fakeAssistant()
+      faked.hold()
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+      await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible()
+      const said: string[] = []
+      const listener = new MutationObserver(() => said.push(announced(screen)))
+      listener.observe(turnEnded(screen), { childList: true, characterData: true, subtree: true })
+
       await screen.getByRole('button', { name: 'New conversation' }).click()
 
       await expect.element(screen.getByRole('heading', { name: 'Try one of these' })).toBeVisible()
-      expect(announced(screen)).toBe('')
+      listener.disconnect()
+      expect(said.filter(Boolean)).toEqual([])
     })
   })
 
@@ -431,6 +449,7 @@ describe('the Assistant page', () => {
       await screen.getByRole('button', { name: 'Try again' }).click()
 
       await expect.poll(() => spoken(screen)).toEqual(['You Hello', 'Assistant Here I am.'])
+      await expect.element(input(screen)).toHaveFocus()
       expect(screen.getByRole('alert').query()).toBeNull()
       expect(faked.turns[1]!.map(message => message.role)).toEqual(['user'])
     })

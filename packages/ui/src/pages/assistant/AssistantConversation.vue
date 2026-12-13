@@ -11,7 +11,7 @@ import { useFollowNewest } from './followNewest'
 import { pluginNamesIn, repeatable, toolCallsIn } from './toolCalls'
 
 const conversation = useConversation()
-const { messages, running, failure, ended } = conversation
+const { messages, running, failure, ending } = conversation
 
 const pluginNames = computed(() => pluginNamesIn(toolCallsIn(messages.value)))
 const lastMessage = computed(() => messages.value.at(-1))
@@ -35,6 +35,11 @@ function send() {
 
 function stop() {
   conversation.stop()
+  focusInput()
+}
+
+function retry() {
+  conversation.retry()
   focusInput()
 }
 
@@ -99,7 +104,7 @@ defineExpose({ startOver })
       The Assistant is working
     </LoadingLine>
     <p class="turn-ended visually-hidden" role="status">
-      {{ ended ? TURN_ENDED[ended] : '' }}
+      {{ ending ? TURN_ENDED[ending] : '' }}
     </p>
     <Notice
       v-if="failure"
@@ -107,7 +112,7 @@ defineExpose({ startOver })
       title="The Assistant did not answer."
       :reason="failure"
       :action="canAskAgain ? 'Try again' : undefined"
-      @act="conversation.retry"
+      @act="retry"
     />
   </section>
 
