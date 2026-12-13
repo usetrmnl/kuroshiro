@@ -3,7 +3,7 @@ import type { App } from 'vue'
 import type { TurnEnding } from './turnEnding'
 import { useChat } from '@ai-sdk/vue'
 import { DefaultChatTransport } from 'ai'
-import { computed, effectScope, getCurrentInstance, shallowRef } from 'vue'
+import { computed, effectScope, getCurrentInstance, ref, shallowRef } from 'vue'
 import { streamAssistantTurn } from '@/api/assistant'
 import { useInstanceFacts } from '@/reads/sharedReads'
 import { endingOf, failureOf, saysAssistantIsOff } from './turnEnding'
@@ -29,6 +29,8 @@ function startConversation(rereadInstanceFacts: () => void) {
 
   return {
     messages: chat.messages,
+    /** What is typed and not yet sent. */
+    draft: ref(''),
     /** A turn is under way: sent and not yet answered, or being answered. */
     running,
     /** Why the last turn ended without an answer, and what may put it right. */
@@ -58,9 +60,9 @@ function startConversation(rereadInstanceFacts: () => void) {
 export type Conversation = ReturnType<typeof startConversation>
 
 /*
-The conversation belongs to the app, not to the page: it is still there after a visit to a Plugin, and a
-turn that was under way goes on meanwhile. It is kept by app so that this module, and the AI SDK with it,
-is fetched with the Assistant page and not with the shell.
+The conversation belongs to the app, not to the page: it is still there after a visit to a Plugin, with what was
+typed and not sent, and a turn that was under way goes on meanwhile. It is kept by app so that this module,
+and the AI SDK with it, is fetched with the Assistant page and not with the shell.
 */
 const conversations = new WeakMap<App, Conversation>()
 

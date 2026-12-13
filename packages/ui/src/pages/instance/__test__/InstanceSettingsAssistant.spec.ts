@@ -75,7 +75,7 @@ describe('instance Settings, the Assistant', () => {
     expect(['Base URL', 'Model', 'API key'].map(label => sideOf(screen, label))).toEqual(['Not set', 'Not set', 'Not set'])
     expect(underSection(screen)).toEqual([
       'The Assistant is off until a base URL and a model are set.',
-      'Plugin Templates and the data the Assistant\'s tools read are sent to this provider: Field Values that are not passwords, and what a Data Source answered. Stored secrets are not.',
+      'Plugin Templates and the data the Assistant\'s tools read are sent to this provider: Field Values that are not passwords, and what a Data Source answered. Data Source header values, password Field Values and the Webhook Token are hidden. A secret written into a Data Source\'s URL or body is sent.',
     ])
     expect(rowOf(screen, 'Connection')).toBeUndefined()
     expect(asked).toEqual([])
