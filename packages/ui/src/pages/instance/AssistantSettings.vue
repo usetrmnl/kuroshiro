@@ -3,6 +3,7 @@ import type { InstanceSettingsResponse, TextSettingKey } from 'kuroshiro-shared'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { listAssistantModels } from '@/api/assistant'
 import { updateInstanceSettings } from '@/api/instance'
+import { useInstanceFacts } from '@/reads/sharedReads'
 import AssistantApiKeyRow from './AssistantApiKeyRow.vue'
 import AssistantConnectionRow from './AssistantConnectionRow.vue'
 import AssistantTextRow from './AssistantTextRow.vue'
@@ -22,6 +23,10 @@ watch(() => props.settings, (settings) => {
 
 const model = computed(() => inForce.value.assistantModel.value)
 const on = computed(() => Boolean(inForce.value.assistantBaseUrl.value && model.value))
+
+// The shell shows the Assistant's entry by the Instance facts, which are otherwise read once.
+const facts = useInstanceFacts()
+watch(on, () => facts.reload())
 
 const models = shallowRef<string[]>([])
 let asked = 0

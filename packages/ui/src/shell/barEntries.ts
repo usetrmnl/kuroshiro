@@ -23,6 +23,7 @@ export const CONNECT_PATH = '/connect'
 export const DEVICES_PATH = '/devices'
 export const ALERTS_PATH = '/alerts'
 export const PLUGINS_PATH = '/plugins'
+const ASSISTANT_PATH = '/assistant'
 
 const devicePath = (device: NamedDevice) => `${DEVICES_PATH}/${device.id}`
 
@@ -42,10 +43,14 @@ export function namedDeviceEntries(devices: NamedDevice[]): BarEntry[] {
 /** What stands for the Devices when the bar does not name them. */
 export const DEVICES_ENTRY: BarEntry = { label: 'Devices', to: DEVICES_PATH, alsoCurrentOn: [CONNECT_PATH] }
 
-export const SECTION_ENTRIES: BarEntry[] = [
-  { label: 'Plugins', to: PLUGINS_PATH },
-  { label: 'Instance', to: '/instance' },
-]
+/** The sections after the Devices. The Assistant is one only while a provider is configured for it (ADR-0081). */
+export function sectionEntries(assistantOn: boolean): BarEntry[] {
+  return [
+    { label: 'Plugins', to: PLUGINS_PATH },
+    ...(assistantOn ? [{ label: 'Assistant', to: ASSISTANT_PATH }] : []),
+    { label: 'Instance', to: '/instance' },
+  ]
+}
 
 /** The entry that is current at `path`, as an index into `entries`: the one whose path is nearest above it. -1 when none is. */
 export function indexOfCurrentEntry(entries: BarEntry[], path: string) {

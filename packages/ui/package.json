@@ -18,6 +18,7 @@
     "lint:fix": "eslint --fix"
   },
   "dependencies": {
+    "@ai-sdk/vue": "catalog:",
     "@atlaskit/pragmatic-drag-and-drop": "catalog:",
     "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "catalog:",
     "@codemirror/autocomplete": "catalog:",
@@ -34,6 +35,9 @@
     "@fontsource-variable/archivo": "catalog:",
     "@fontsource-variable/jetbrains-mono": "catalog:",
     "@lezer/highlight": "catalog:",
+    "ai": "catalog:",
+    "dompurify": "catalog:",
+    "marked": "catalog:",
     "reka-ui": "catalog:",
     "vue": "catalog:",
     "vue-router": "catalog:"

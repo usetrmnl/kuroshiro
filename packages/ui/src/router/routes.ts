@@ -55,6 +55,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/plugins/:pluginId', component: () => import('@/pages/plugins/PluginPage.vue') },
   { path: '/plugins/:pluginId/update', component: () => import('@/pages/plugins/RecipeUpdatePage.vue') },
 
+  { path: '/assistant', component: () => import('@/pages/assistant/AssistantPage.vue') },
+
   {
     path: '/instance',
     component: () => import('@/pages/instance/InstanceFrame.vue'),

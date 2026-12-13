@@ -153,6 +153,17 @@ export async function apiSendForImageWithHeaders(method: WriteMethod, path: stri
   return response.ok ? { blob: await response.blob(), headers: response.headers } : answerOf(response)
 }
 
+/**
+ * Sends to `/api/{path}` for an answer that is read as it arrives. A refusal still comes in the error envelope,
+ * and a request its `signal` aborted rejects as the browser rejects it, so the caller can tell a stop from a failure.
+ */
+export async function apiSendForStream(path: string, init: RequestInit): Promise<Response> {
+  const response = await fetch(apiAddress(path), init).catch((error: unknown) => {
+    throw init.signal?.aborted ? error : new ServerUnreachable()
+  })
+  return response.ok ? response : answerOf<Response>(response)
+}
+
 /** The name a `Content-Disposition: attachment` header gives the download, from its `filename*` or, absent that, its `filename`. */
 function downloadName(headers: Headers): string {
   const disposition = headers.get('Content-Disposition') ?? ''

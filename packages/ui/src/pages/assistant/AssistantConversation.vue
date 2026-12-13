@@ -1,0 +1,189 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import Button from '@/components/Button.vue'
+import Notice from '@/components/Notice.vue'
+import Textarea from '@/components/Textarea.vue'
+import LoadingLine from '@/patterns/LoadingLine.vue'
+import AssistantMessage from './AssistantMessage.vue'
+import { EXAMPLE_PROMPTS, WHAT_THE_ASSISTANT_DOES, WRITES_ARE_NOT_CONFIRMED } from './assistantWording'
+import { useConversation } from './conversation'
+import { useFollowNewest } from './followNewest'
+import { pluginNamesIn, toolCallsIn } from './toolCalls'
+
+const conversation = useConversation()
+const { messages, running, failure } = conversation
+
+const pluginNames = computed(() => pluginNamesIn(toolCallsIn(messages.value)))
+const lastMessage = computed(() => messages.value.at(-1))
+
+useFollowNewest(messages)
+
+const entered = ref('')
+const composer = useTemplateRef('composer')
+
+const focusInput = () => composer.value?.querySelector('textarea')?.focus()
+
+function send() {
+  const text = entered.value.trim()
+  if (running.value || !text)
+    return focusInput()
+  conversation.send(text)
+  entered.value = ''
+}
+
+/** Enter sends and Shift+Enter is a new line. Enter that only confirms a composed character (an IME) does neither. */
+function sendOnEnter(event: KeyboardEvent) {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing)
+    return
+  event.preventDefault()
+  send()
+}
+
+async function offer(prompt: string) {
+  entered.value = prompt
+  await nextTick()
+  focusInput()
+}
+
+async function startOver() {
+  await conversation.startOver()
+  focusInput()
+}
+
+defineExpose({ startOver })
+</script>
+
+<template>
+  <section class="conversation" aria-label="Conversation">
+    <div v-if="messages.length === 0" class="opening">
+      <p>{{ WHAT_THE_ASSISTANT_DOES }}</p>
+      <p>{{ WRITES_ARE_NOT_CONFIRMED }}</p>
+      <h2 class="try">
+        Try one of these
+      </h2>
+      <ul class="prompts">
+        <li v-for="prompt in EXAMPLE_PROMPTS" :key="prompt">
+          <button type="button" class="prompt" @click="offer(prompt)">
+            {{ prompt }}
+          </button>
+        </li>
+      </ul>
+    </div>
+    <AssistantMessage
+      v-for="message in messages"
+      :key="message.id"
+      :message="message"
+      :plugin-names="pluginNames"
+      :turn-running="running && message === lastMessage"
+    />
+  </section>
+
+  <LoadingLine class="working" :shown="running">
+    The Assistant is working
+  </LoadingLine>
+  <Notice v-if="failure" class="failed" title="The Assistant did not answer." :reason="failure" action="Try again" @act="conversation.retry" />
+
+  <form ref="composer" class="composer" @submit.prevent="send">
+    <Textarea
+      v-model="entered"
+      aria-label="Message to the Assistant"
+      placeholder="Ask for a Plugin, or for a change to one"
+      rows="3"
+      @keydown="sendOnEnter"
+    />
+    <div class="foot">
+      <p class="hint">
+        Enter sends, Shift and Enter starts a new line.
+      </p>
+      <Button v-if="running" @click="conversation.stop">
+        Stop
+      </Button>
+      <Button v-else variant="primary" type="submit">
+        Send
+      </Button>
+    </div>
+  </form>
+</template>
+
+<style scoped>
+@layer components {
+  .conversation {
+    border-top: var(--rule-heavy);
+  }
+
+  .opening {
+    display: grid;
+    gap: var(--space-3);
+    max-width: var(--measure);
+    padding-block: var(--space-6);
+  }
+
+  .try {
+    margin-top: var(--space-4);
+    font-weight: var(--weight-semibold);
+    font-size: var(--text-md);
+  }
+
+  .prompts {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .prompt {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: var(--rule);
+    border-radius: var(--radius);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+    transition: background-color var(--duration-quick) var(--ease-out);
+  }
+
+  .prompt:hover {
+    background: var(--color-wash);
+  }
+
+  .working {
+    min-height: var(--control-height);
+    margin-top: var(--space-3);
+  }
+
+  .failed {
+    margin-top: var(--space-3);
+  }
+
+  /* The composer stays in reach under a long conversation, above the phone's bottom tabs. */
+  .composer {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    padding-block: var(--space-4);
+    border-top: var(--rule);
+    background: var(--color-paper);
+  }
+
+  .composer :deep(.textarea) {
+    min-height: 4.5rem;
+  }
+
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .hint {
+    color: var(--color-ink-soft);
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 820px) {
+    .composer {
+      bottom: calc(var(--bar-height) + env(safe-area-inset-bottom));
+    }
+  }
+}
+</style>

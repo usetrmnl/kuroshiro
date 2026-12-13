@@ -12,3 +12,4 @@ export const HOUSEKEEPING_PATH = instancePagePath('housekeeping')
 export const ALERT_RULES_PATH = `${instancePagePath('settings')}#alert-rules`
 export const NOTIFICATIONS_PATH = `${instancePagePath('settings')}#notifications`
 export const RETENTION_PATH = `${instancePagePath('settings')}#retention`
+export const ASSISTANT_SETTINGS_PATH = `${instancePagePath('settings')}#assistant`

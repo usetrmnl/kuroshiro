@@ -74,7 +74,8 @@ volumes:
 - **Device Groups.** Put Devices of any model in a named Group that owns one set of Screens and Schedules; each member shows them rendered for its own panel, at its own pace.
 - **Devices.** Auto-provisioning, battery, Wi-Fi, firmware version, Qwiic sensor readings, logs, Sleep Mode, Special Functions, and a Device Simulator to poll as any Device without hardware.
 - **Alerts and metrics.** A sweep watches for low battery, offline Devices and failing fetches and notifies through an [Apprise](https://github.com/caronc/apprise-api) sidecar. `/metrics` serves Prometheus gauges.
-- **MCP Server.** Switch it on and a coding agent or desktop assistant you already run (Claude Code, Cursor) lists, reads, creates and changes your Plugins over the Model Context Protocol. Kuroshiro talks to no language model itself and never shows the client a stored secret.
+- **MCP Server.** Switch it on and a coding agent or desktop assistant you already run (Claude Code, Cursor) lists, reads, creates and changes your Plugins over the Model Context Protocol. It never shows the client a stored secret.
+- **Assistant.** No such client? Point Kuroshiro at any OpenAI-compatible server (OpenAI, OpenRouter, Ollama, LM Studio) and a chat page in the admin UI builds and changes Plugins for you with the same tools, showing every call and every render. Absent until you configure it.
 - **Mirroring.** Show what the official TRMNL cloud would show, on a Device Kuroshiro manages.
 
 ## Status
@@ -277,6 +278,8 @@ Set `KUROSHIRO_ADMIN_PASSWORD` to make the admin UI and API ask for a password (
 
 Set `KUROSHIRO_MCP_ENABLED=true`, or turn the switch on under Instance Settings (which wins over it), to start the [MCP Server](#mcp-server) at `/mcp`. It is off by default.
 
+Set `KUROSHIRO_ASSISTANT_BASE_URL` and `KUROSHIRO_ASSISTANT_MODEL`, with `KUROSHIRO_ASSISTANT_API_KEY` for a provider that asks for one, or enter them under Instance Settings (which win over them), to turn on the [Assistant](#assistant). It is absent until a base URL and a model are set.
+
 Set `KUROSHIRO_DEMO_MODE=true` in your `.env` to start with a furnished instance instead of an empty one — Kuroshiro seeds a showcase Device, Plugins and Screens the first time it boots against an empty database.
 
 To start postgres in docker you can run
@@ -370,6 +373,31 @@ An AI client you run yourself can work on your Plugins through the [Model Contex
 
 - **Secrets stay on the server.** Data Source header values, password Field Values and the Webhook Token come back as `__KUROSHIRO_REDACTED__`, and that value written back keeps the stored one. Copy a Webhook URL from the Plugin's page.
 - **Only Plugins.** No tool deletes a Plugin or touches Screens, Plugin Assignments or Devices. A saved change does reach the Devices a Plugin is assigned to at their next render.
+
+---
+
+## Assistant
+
+A chat page in the admin UI where a language model you configure works on your Plugins with the six tools the [MCP Server](#mcp-server) has: ask for a Plugin, watch it being created, rendered and fixed, and open it from the conversation ([ADR-0081](docs/adr/0081-an-assistant-in-the-admin-ui-works-on-plugins-through-a-provider-the-admin-configures.md)). It is for the admin who runs no MCP client; the two are independent of each other.
+
+1. **Configure a provider** under Instance → Instance Settings → Assistant: a base URL, a model and, where the provider asks for one, an API key. Any server that speaks OpenAI-compatible chat completions with tool calling works:
+
+   | Provider | Base URL |
+   |---|---|
+   | OpenAI | `https://api.openai.com/v1` |
+   | OpenRouter | `https://openrouter.ai/api/v1` |
+   | Ollama | `http://<host>:11434/v1` |
+   | LM Studio | `http://<host>:1234/v1` |
+
+   The address is reached from Kuroshiro's server, not from your browser, so for a provider on the same machine as a Kuroshiro container use the host's address, not `localhost`. `KUROSHIRO_ASSISTANT_BASE_URL`, `KUROSHIRO_ASSISTANT_MODEL` and `KUROSHIRO_ASSISTANT_API_KEY` set the same three where Kuroshiro is started; a value saved in Instance Settings wins.
+2. **Test the connection** with the button in the same section. It says whether the model answered and accepts tools: a model without tool calling cannot be used.
+3. **Open "Assistant"** in the navigation, which is there once a base URL and a model are set, and ask.
+
+- **What is sent to the provider.** Your messages, Plugin Templates and whatever the tools read: Field Values that are not passwords, and what a Data Source answered. With a hosted provider that is a third party. Stored secrets are not sent: Data Source header values, password Field Values and the Webhook Token reach the model as `__KUROSHIRO_REDACTED__`. The API key stays on the server and is never shown again.
+- **Changes are saved without asking.** `create-plugin` and `update-plugin` act the moment the model calls them, and there is no undo. Every call is shown in the conversation with a link to the Plugin it touched, and a render shows its image. The model itself is told only that it rendered, or given the Liquid error.
+- **Only Plugins, and nothing is deleted**, as for the MCP Server.
+- **Nothing of a conversation is stored.** It lives in the browser tab and is gone on reload. A turn stops after twenty tool-call steps, or when you press "Stop". Kuroshiro counts no tokens: the provider's dashboard shows the spend.
+- **Behind a reverse proxy** that buffers responses, a reply arrives all at once instead of as it is written. Turn buffering off for `/api/assistant/chat`.
 
 ---
 

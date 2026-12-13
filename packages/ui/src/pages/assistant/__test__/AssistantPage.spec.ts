@@ -1,0 +1,345 @@
+import { http } from 'msw'
+import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
+import { expectAccessible } from '@/testing/a11y'
+import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
+import { fakeShellReads, mountApp } from '@/testing/app'
+import { buildInstanceFacts } from '@/testing/fixtures/instance'
+import { expectNoHorizontalOverflow } from '@/testing/overflow'
+import { EXAMPLE_PROMPTS } from '../assistantWording'
+import { ask, called, calling, fakeAssistant, input, mountAssistant, refused, RENDERED, said, spoken, toolCalls } from './assistantHarness'
+
+const WEATHER = { id: 'weather', name: 'Morning weather' }
+
+function mainLinks(screen: Awaited<ReturnType<typeof mountApp>>) {
+  return [...screen.getByRole('banner').getByRole('navigation', { name: 'Main' }).element().querySelectorAll('a')].map(link => link.textContent?.trim())
+}
+
+describe('the Assistant page', () => {
+  describe('while the Assistant is off', () => {
+    it('has no entry in the navigation', async () => {
+      fakeShellReads()
+      const screen = await mountApp({ at: '/assistant' })
+      await expect.element(screen.getByRole('heading', { name: 'The Assistant is off' })).toBeVisible()
+
+      expect(mainLinks(screen)).toEqual(['Kitchen', 'Connect a Device', 'Plugins', 'Instance'])
+    })
+
+    it('says so at its address and leads to where it is set up', async () => {
+      fakeShellReads()
+      const screen = await mountApp({ at: '/assistant' })
+
+      await expect.element(screen.getByText('It is on once a base URL and a model are set for its provider.')).toBeVisible()
+      await expect.element(screen.getByRole('link', { name: 'Set up the Assistant' })).toHaveAttribute('href', '/instance/settings#assistant')
+      expect(screen.getByRole('textbox', { name: 'Message to the Assistant' }).query()).toBeNull()
+      expect(screen.getByRole('button', { name: 'New conversation' }).query()).toBeNull()
+    })
+  })
+
+  it('has its entry between Plugins and Instance while the Assistant is on, current on its page', async () => {
+    fakeAssistant()
+    const screen = await mountAssistant()
+
+    expect(mainLinks(screen)).toEqual(['Kitchen', 'Connect a Device', 'Plugins', 'Assistant', 'Instance'])
+    await expect.element(screen.getByRole('banner').getByRole('link', { name: 'Assistant' })).toHaveAttribute('aria-current', 'page')
+    expect(document.title).toBe('Assistant · Kuroshiro')
+  })
+
+  describe('an empty conversation', () => {
+    it('says what the Assistant can do and that it saves without asking', async () => {
+      fakeAssistant()
+      const screen = await mountAssistant()
+
+      await expect.element(screen.getByText(/^It lists and reads your Plugins, creates and changes them/)).toBeVisible()
+      await expect.element(screen.getByText('A change it makes to a Plugin is saved at once, without asking, and there is no undo.')).toBeVisible()
+    })
+
+    it('fills the input with an example prompt and sends nothing', async () => {
+      const faked = fakeAssistant()
+      const screen = await mountAssistant()
+
+      await screen.getByRole('button', { name: EXAMPLE_PROMPTS[0] }).click()
+
+      await expect.element(input(screen)).toHaveValue(EXAMPLE_PROMPTS[0])
+      await expect.element(input(screen)).toHaveFocus()
+      expect(faked.turns).toEqual([])
+    })
+
+    it('sends nothing for an empty message', async () => {
+      const faked = fakeAssistant()
+      const screen = await mountAssistant()
+
+      await input(screen).fill('   ')
+      await screen.getByRole('button', { name: 'Send' }).click()
+
+      await expect.element(input(screen)).toHaveFocus()
+      expect(faked.turns).toEqual([])
+    })
+  })
+
+  describe('a turn', () => {
+    it('sends the message and shows the reply as it streams in', async () => {
+      const faked = fakeAssistant()
+      const turn = faked.hold()
+      const screen = await mountAssistant()
+
+      await ask(screen, 'What do my Plugins show?')
+      await expect.element(screen.getByRole('status').filter({ hasText: 'The Assistant is working' })).toBeVisible()
+      await expect.element(input(screen)).toHaveValue('')
+      expect(spoken(screen)).toEqual(['You What do my Plugins show?'])
+
+      await turn.say([{ type: 'text-start', id: 'reply' }, { type: 'text-delta', id: 'reply', delta: 'You have ' }])
+      await expect.poll(() => spoken(screen)).toEqual(['You What do my Plugins show?', 'Assistant You have'])
+      await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible()
+
+      await turn.say([{ type: 'text-delta', id: 'reply', delta: 'two Plugins.' }, { type: 'text-end', id: 'reply' }])
+      await turn.finish()
+      await expect.poll(() => spoken(screen)).toEqual(['You What do my Plugins show?', 'Assistant You have two Plugins.'])
+      await expect.element(screen.getByRole('button', { name: 'Send' })).toBeVisible()
+      expect(screen.getByText('The Assistant is working').query()).toBeNull()
+    })
+
+    it('sends on Enter and starts a new line on Shift and Enter', async () => {
+      const faked = fakeAssistant()
+      const screen = await mountAssistant()
+
+      await input(screen).click()
+      await userEvent.keyboard('Two{Shift>}{Enter}{/Shift}lines{Enter}')
+
+      await expect.poll(() => spoken(screen)).toEqual(['You Two lines', 'Assistant Done.'])
+      expect(faked.turns[0]!.map(message => message.parts)).toEqual([[{ type: 'text', text: 'Two\nlines' }]])
+    })
+
+    it('sends the whole conversation with each turn', async () => {
+      const faked = fakeAssistant([said('Two.')], [said('Calendar and Weather.')])
+      const screen = await mountAssistant()
+
+      await ask(screen, 'How many Plugins do I have?')
+      await expect.element(screen.getByText('Two.')).toBeVisible()
+      await ask(screen, 'Which?')
+      await expect.element(screen.getByText('Calendar and Weather.')).toBeVisible()
+
+      expect(faked.turns[1]!.map(message => message.role)).toEqual(['user', 'assistant', 'user'])
+    })
+
+    it('ends a running turn on Stop and keeps what had arrived', async () => {
+      const faked = fakeAssistant()
+      const turn = faked.hold()
+      const screen = await mountAssistant()
+      await ask(screen, 'Write a long Template.')
+      await turn.say([{ type: 'text-start', id: 'reply' }, { type: 'text-delta', id: 'reply', delta: 'First, ' }], calling('call-1', 'render-plugin', { id: 'weather' }))
+      await expect.poll(() => toolCalls(screen)).toEqual([{ line: 'Rendering this Plugin', opens: '/plugins/weather' }])
+
+      await screen.getByRole('button', { name: 'Stop' }).click()
+
+      await expect.element(screen.getByRole('button', { name: 'Send' })).toBeVisible()
+      await expect.poll(() => spoken(screen)[1]).toBe('Assistant First, Stopped while rendering this Plugin')
+      expect(screen.getByText('The Assistant is working').query()).toBeNull()
+      expect(screen.getByRole('alert').query()).toBeNull()
+    })
+  })
+
+  describe('a reply', () => {
+    it('renders Markdown', async () => {
+      fakeAssistant([said('**Morning weather** has:\n\n- a `full` Template\n- one Data Source')])
+      const screen = await mountAssistant()
+      await ask(screen, 'What is in Morning weather?')
+
+      await expect.element(screen.getByRole('listitem').filter({ hasText: 'one Data Source' })).toBeVisible()
+      const reply = screen.getByRole('region', { name: 'Conversation' }).element().querySelector('.markdown')!
+      expect(reply.querySelector('strong')?.textContent).toBe('Morning weather')
+      expect(reply.querySelector('code')?.textContent).toBe('full')
+    })
+
+    it('renders none of the HTML a model writes that could act or fetch', async () => {
+      fakeAssistant([said('Here: <img src="https://example.com/leak.png" onerror="window.leaked = true"> <script>window.leaked = true</script> [a link](https://example.com)')])
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+
+      await expect.element(screen.getByRole('link', { name: 'a link' })).toHaveAttribute('rel', 'noopener noreferrer')
+      const reply = screen.getByRole('region', { name: 'Conversation' }).element().querySelector('.markdown')!
+      expect(reply.querySelector('img, script')).toBeNull()
+      expect('leaked' in window).toBe(false)
+    })
+
+    it('shows what the admin wrote as written, not as Markdown', async () => {
+      fakeAssistant()
+      const screen = await mountAssistant()
+      await ask(screen, 'Use **bold** and <b>tags</b>')
+
+      await expect.element(screen.getByText('Use **bold** and <b>tags</b>')).toBeVisible()
+    })
+  })
+
+  describe('a tool call', () => {
+    it('is told in the conversation with a link to the Plugin it touched', async () => {
+      fakeAssistant([
+        called('call-1', 'list-plugins', {}, [WEATHER]),
+        called('call-2', 'create-plugin', { kind: 'Poll', name: 'Train departures' }, { id: 'trains', name: 'Train departures' }),
+        called('call-3', 'update-plugin', { id: 'trains', templates: [] }, { id: 'trains', name: 'Train departures' }),
+        called('call-4', 'preview-plugin-data', { id: 'weather' }, { context: {} }),
+        said('Created **Train departures**.'),
+      ])
+      const screen = await mountAssistant()
+      await ask(screen, 'Make a Plugin for my trains.')
+      await expect.element(screen.getByText('Created Train departures.')).toBeVisible()
+
+      expect(toolCalls(screen)).toEqual([
+        { line: 'Listed the Plugins' },
+        { line: 'Created Train departures', opens: '/plugins/trains' },
+        { line: 'Changed Train departures', opens: '/plugins/trains' },
+        { line: 'Read the data of Morning weather', opens: '/plugins/weather' },
+      ])
+    })
+
+    it('shows the PNG of a render', async () => {
+      fakeAssistant([called('call-1', 'get-plugin', { id: 'weather' }, WEATHER), called('call-2', 'render-plugin', { id: 'weather' }, RENDERED), said('It rendered.')])
+      const screen = await mountAssistant()
+      await ask(screen, 'Render Morning weather.')
+
+      const image = screen.getByRole('img', { name: 'Morning weather as rendered' })
+      await expect.element(image).toBeVisible()
+      expect(image.element().getAttribute('src')).toMatch(/^data:image\/svg\+xml;base64,/)
+      await expect.poll(() => (image.element() as HTMLImageElement).naturalWidth).toBe(800)
+      await expect.element(screen.getByRole('link', { name: 'Morning weather' }).last()).toHaveAttribute('href', '/plugins/weather')
+    })
+
+    it('tells a Liquid error and a refusal in their own words', async () => {
+      fakeAssistant([
+        called('call-1', 'render-plugin', { id: 'weather' }, { render: 'liquid-error', text: 'tag "iff" not found, line 3' }),
+        refused('call-2', 'update-plugin', { id: 'weather' }, '{ "code": "validation" }'),
+        said('Two things went wrong.'),
+      ])
+      const screen = await mountAssistant()
+      await ask(screen, 'Fix Morning weather.')
+
+      await expect.element(screen.getByText('Two things went wrong.')).toBeVisible()
+      expect(toolCalls(screen)).toEqual([
+        { line: 'Could not render this Plugin', opens: '/plugins/weather', why: 'tag "iff" not found, line 3' },
+        { line: 'Could not change this Plugin', opens: '/plugins/weather', why: '{ "code": "validation" }' },
+      ])
+    })
+  })
+
+  describe('"New conversation"', () => {
+    it('starts over', async () => {
+      const faked = fakeAssistant()
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+      await expect.element(screen.getByText('Done.')).toBeVisible()
+
+      await screen.getByRole('button', { name: 'New conversation' }).click()
+
+      await expect.element(screen.getByRole('heading', { name: 'Try one of these' })).toBeVisible()
+      expect(spoken(screen)).toEqual([])
+      await expect.element(input(screen)).toHaveFocus()
+
+      await ask(screen, 'Hello again')
+      await expect.poll(() => spoken(screen)).toEqual(['You Hello again', 'Assistant Done.'])
+      expect(faked.turns[1]).toHaveLength(1)
+    })
+
+    it('ends a running turn', async () => {
+      const faked = fakeAssistant()
+      faked.hold()
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+      await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible()
+
+      await screen.getByRole('button', { name: 'New conversation' }).click()
+
+      await expect.element(screen.getByRole('button', { name: 'Send' })).toBeVisible()
+      expect(spoken(screen)).toEqual([])
+    })
+  })
+
+  it('keeps the conversation through a visit to another page and back', async () => {
+    fakeAssistant()
+    const screen = await mountAssistant()
+    await ask(screen, 'Hello')
+    await expect.element(screen.getByText('Done.')).toBeVisible()
+
+    await screen.router.push('/nowhere')
+    await expect.element(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Assistant')
+    await screen.router.push('/assistant')
+
+    await expect.poll(() => spoken(screen)).toEqual(['You Hello', 'Assistant Done.'])
+  })
+
+  it('goes on with a turn while the admin is on another page', async () => {
+    const faked = fakeAssistant()
+    const turn = faked.hold()
+    const screen = await mountAssistant()
+    await ask(screen, 'Hello')
+    await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible()
+
+    await screen.router.push('/nowhere')
+    await turn.say(said('Still here.'))
+    await turn.finish()
+    await screen.router.push('/assistant')
+
+    await expect.poll(() => spoken(screen)).toEqual(['You Hello', 'Assistant Still here.'])
+  })
+
+  describe('a turn that fails', () => {
+    it('shows a provider error in the provider\'s own words, under what had arrived', async () => {
+      fakeAssistant([said('Let me look.'), [{ type: 'error', errorText: 'Incorrect API key provided: sk-…1234.' }]])
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+
+      await expect.element(screen.getByRole('alert')).toHaveTextContent('The Assistant did not answer. Incorrect API key provided: sk-…1234.')
+      expect(spoken(screen)).toEqual(['You Hello', 'Assistant Let me look.'])
+      await expect.element(screen.getByRole('button', { name: 'Send' })).toBeVisible()
+    })
+
+    it('asks again on "Try again"', async () => {
+      const faked = fakeAssistant([[{ type: 'error', errorText: 'Rate limit reached.' }]], [said('Here I am.')])
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+      await expect.element(screen.getByRole('alert')).toHaveTextContent('The Assistant did not answer. Rate limit reached.')
+
+      await screen.getByRole('button', { name: 'Try again' }).click()
+
+      await expect.poll(() => spoken(screen)).toEqual(['You Hello', 'Assistant Here I am.'])
+      expect(screen.getByRole('alert').query()).toBeNull()
+      expect(faked.turns[1]!.map(message => message.role)).toEqual(['user'])
+    })
+
+    it('says that the server is not answering when the request fails', async () => {
+      fakeShellReads({ instance: buildInstanceFacts({ assistantEnabled: true }) })
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+
+      await expect.element(screen.getByRole('alert')).toHaveTextContent('The Assistant did not answer. Kuroshiro\'s server is not answering.')
+      expect(spoken(screen)).toEqual(['You Hello'])
+    })
+
+    it('words a refusal of the API as the client words it', async () => {
+      fakeAssistant()
+      api.use(http.post(apiUrl('assistant/chat'), () => apiErrorResponse({ statusCode: 404, code: 'not-found' })))
+      const screen = await mountAssistant()
+      await ask(screen, 'Hello')
+
+      await expect.element(screen.getByRole('alert')).toBeVisible()
+      expect(screen.getByRole('alert').element().textContent).not.toContain('{')
+    })
+  })
+
+  it('is accessible and does not scroll sideways, empty and with a conversation', async () => {
+    fakeAssistant([
+      called('call-1', 'create-plugin', { kind: 'Poll', name: 'Morning weather' }, WEATHER),
+      called('call-2', 'render-plugin', { id: 'weather' }, RENDERED),
+      refused('call-3', 'update-plugin', { id: 'weather' }, '{ "statusCode": 400, "code": "validation", "fields": [{ "path": "templates.0.liquidMarkup", "message": "A Template needs markup." }] }'),
+      said('Created **Morning weather**:\n\n1. a `full` Template\n2. one Data Source\n\n```liquid\n<div class="title title--large">{{ current.temperature_2m }} °C in a line that is long enough to scroll</div>\n```\n\n| Size | Template |\n|---|---|\n| full | yes |'),
+    ])
+    const screen = await mountAssistant()
+    await expectAccessible()
+    await expectNoHorizontalOverflow()
+
+    await ask(screen, 'Create a Poll Plugin named "Morning weather" that fetches https://api.open-meteo.com/v1/forecast?latitude=48.2&longitude=16.4&current=temperature_2m and shows it.')
+    await expect.element(screen.getByRole('img', { name: 'Morning weather as rendered' })).toBeVisible()
+
+    await expectAccessible()
+    await expectNoHorizontalOverflow()
+  })
+})

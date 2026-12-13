@@ -11,7 +11,7 @@ Everything under **Instance** in the rebuilt admin UI (Instance Settings, Firmwa
 | Route | Shows |
 |---|---|
 | `/instance` | Redirects to `/instance/settings`. |
-| `/instance/settings` | Instance Settings. The sections answer to `#alert-rules`, `#notifications`, `#retention`, `#mcp-server` and `#fixed`. |
+| `/instance/settings` | Instance Settings. The sections answer to `#alert-rules`, `#notifications`, `#retention`, `#mcp-server`, `#assistant` and `#fixed`. |
 | `/instance/firmware` | The Firmware library and Firmware Auto-Update. |
 | `/instance/firmware/upload` | Upload Firmware. |
 | `/instance/models` | Device Models and Palettes. `?palette=new` opens the form for a new custom Palette, `?palette=:paletteId` the form of that one. |
@@ -128,7 +128,7 @@ A text Setting has no built-in default, so where the others say "Built-in defaul
 | `noTools` | "{model} answered but rejects tools, so the Assistant cannot use it.", likewise | unchanged |
 | The request failed | "Not tested", likewise | why, as the API client words it |
 
-Under the section, two lines. The first says whether the Assistant is on: "The Assistant is off until a base URL and a model are set." or "The Assistant is on: a base URL and a model are set." There is no switch. The second says what leaves the Instance: "Plugin Templates and the data the Assistant's tools read are sent to this provider: Field Values that are not passwords, and what a Data Source answered. Stored secrets are not."
+Under the section, two lines. The first says whether the Assistant is on: "The Assistant is off until a base URL and a model are set." or "The Assistant is on: a base URL and a model are set." There is no switch. When a save turns it on or off, the page reads the Instance facts again, so the bar's "Assistant" entry ([assistant.md](./assistant.md)) comes or goes at once. The second says what leaves the Instance: "Plugin Templates and the data the Assistant's tools read are sent to this provider: Field Values that are not passwords, and what a Data Source answered. Stored secrets are not."
 
 ### Set where Kuroshiro is started
 

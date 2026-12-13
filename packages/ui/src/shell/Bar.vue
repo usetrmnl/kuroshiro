@@ -3,7 +3,7 @@ import type { NamedDevice } from './barEntries'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Seal from '@/components/Seal.vue'
-import { ALERTS_PATH, DEVICES_ENTRY, indexOfCurrentEntry, MOST_DEVICES_NAMED, namedDeviceEntries, SECTION_ENTRIES } from './barEntries'
+import { ALERTS_PATH, DEVICES_ENTRY, indexOfCurrentEntry, MOST_DEVICES_NAMED, namedDeviceEntries, sectionEntries } from './barEntries'
 import BarLink from './BarLink.vue'
 
 const props = withDefaults(defineProps<{
@@ -11,6 +11,8 @@ const props = withDefaults(defineProps<{
   devices: NamedDevice[]
   /** How many Alerts fire. The indicator shows only while one does. */
   firingAlerts?: number
+  /** The Assistant is on: it has an entry. */
+  assistantOn?: boolean
   /** The Instance has an admin password: show "Sign out". */
   canSignOut?: boolean
   /** For the gallery: the label of a cut name whose tooltip is held open. */
@@ -26,24 +28,25 @@ defineEmits<{
 const route = useRoute()
 
 const namedEntries = computed(() => namedDeviceEntries(props.devices))
+const sections = computed(() => sectionEntries(props.assistantOn))
 
 /*
 The bar never wraps and never scrolls. Whether the names fit is read off a copy of the full
 row that is laid out but never shown, so the answer does not depend on what the bar shows now.
 */
-const sections = useTemplateRef('sections')
+const sectionsNav = useTemplateRef('sections')
 const fullRow = useTemplateRef('fullRow')
 const roomForNames = ref(true)
 
 function measureRoom() {
-  if (sections.value && fullRow.value)
-    roomForNames.value = fullRow.value.offsetWidth <= sections.value.clientWidth
+  if (sectionsNav.value && fullRow.value)
+    roomForNames.value = fullRow.value.offsetWidth <= sectionsNav.value.clientWidth
 }
 
 const widths = new ResizeObserver(measureRoom)
 
 onMounted(() => {
-  widths.observe(sections.value!)
+  widths.observe(sectionsNav.value!)
   widths.observe(fullRow.value!)
   measureRoom()
 })
@@ -51,7 +54,7 @@ onBeforeUnmount(() => widths.disconnect())
 
 const namesDevices = computed(() => props.devices.length <= MOST_DEVICES_NAMED && roomForNames.value)
 const deviceEntries = computed(() => namesDevices.value ? namedEntries.value : [DEVICES_ENTRY])
-const entries = computed(() => [...deviceEntries.value, ...SECTION_ENTRIES])
+const entries = computed(() => [...deviceEntries.value, ...sections.value])
 const current = computed(() => indexOfCurrentEntry(entries.value, route.path))
 
 const alertsFiring = computed(() => `${props.firingAlerts} ${props.firingAlerts === 1 ? 'Alert' : 'Alerts'} firing`)
@@ -74,7 +77,7 @@ const alertsFiring = computed(() => `${props.firingAlerts} ${props.firingAlerts 
         <div ref="fullRow" class="full-row">
           <span v-for="entry in namedEntries" :key="entry.to" class="stand-in">{{ entry.label }}</span>
           <span class="divider" />
-          <span v-for="entry in SECTION_ENTRIES" :key="entry.to" class="stand-in">{{ entry.label }}</span>
+          <span v-for="entry in sections" :key="entry.to" class="stand-in">{{ entry.label }}</span>
         </div>
       </div>
     </nav>

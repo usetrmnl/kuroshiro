@@ -284,6 +284,15 @@ describe('the shell on a phone', () => {
     expect(tabs(screen).element().getBoundingClientRect().height).toBe(48)
   })
 
+  it('has a fourth tab for the Assistant while it is on', async () => {
+    fakeShellReads({ instance: buildInstanceFacts({ assistantEnabled: true }) })
+    const screen = await mountApp({ at: '/assistant' })
+    await resizeTo(375, 812)
+
+    await expect.element(tabs(screen).getByRole('link', { name: 'Assistant' })).toHaveAttribute('aria-current', 'page')
+    expect(tabNames(screen)).toEqual(['Kitchen', 'Plugins', 'Assistant', 'Instance'])
+  })
+
   it.each([
     [[], 'Connect'],
     [['Kitchen'], 'Kitchen'],

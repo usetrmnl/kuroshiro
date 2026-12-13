@@ -1,0 +1,64 @@
+import type { UIMessage } from 'ai'
+import type { App } from 'vue'
+import { useChat } from '@ai-sdk/vue'
+import { DefaultChatTransport } from 'ai'
+import { computed, effectScope, getCurrentInstance } from 'vue'
+import { streamAssistantTurn } from '@/api/assistant'
+
+function startConversation() {
+  const chat = useChat<UIMessage>({
+    transport: new DefaultChatTransport({ fetch: (_address, init) => streamAssistantTurn(init ?? {}) }),
+  })
+  const running = computed(() => chat.status.value === 'submitted' || chat.status.value === 'streaming')
+
+  return {
+    messages: chat.messages,
+    /** A turn is under way: sent and not yet answered, or being answered. */
+    running,
+    /** Why the last turn ended without an answer, in the provider's or the API client's words. */
+    failure: computed(() => chat.error.value?.message),
+    send(text: string) {
+      void chat.sendMessage({ text })
+    },
+    stop() {
+      void chat.stop()
+    },
+    /** Asks again for the answer the last turn did not get. */
+    retry() {
+      chat.clearError()
+      void chat.regenerate()
+    },
+    async startOver() {
+      await chat.stop()
+      chat.clearError()
+      chat.messages.value = []
+    },
+  }
+}
+
+export type Conversation = ReturnType<typeof startConversation>
+
+/*
+The conversation belongs to the app, not to the page: it is still there after a visit to a Plugin, and a
+turn that was under way goes on meanwhile. It is kept by app so that this module, and the AI SDK with it,
+is fetched with the Assistant page and not with the shell.
+*/
+const conversations = new WeakMap<App, Conversation>()
+
+/** The one conversation of this browser tab, started by the first use and gone with a reload. */
+export function useConversation(): Conversation {
+  const app = getCurrentInstance()?.appContext.app
+  if (!app)
+    throw new Error('useConversation is called in a component\'s setup.')
+  const held = conversations.get(app)
+  if (held)
+    return held
+  const scope = effectScope(true)
+  const conversation = scope.run(startConversation)!
+  conversations.set(app, conversation)
+  app.onUnmount(() => {
+    conversation.stop()
+    scope.stop()
+  })
+  return conversation
+}

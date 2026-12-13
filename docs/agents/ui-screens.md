@@ -11,7 +11,7 @@ What every screen of `packages/ui` stands on: the shell, the router, the API cli
 | `router/` | `routes.ts` (every route) and `index.ts` (`createAppRouter`, the scroll behaviour) |
 | `shell/` | The bar, the phone's bottom tabs, the demo line, the page column |
 | `patterns/` | The shared page patterns: `TitleLine`, `BackLink`, `LoadBody`, `LoadingLine`, `WashBar`, `MissingPage`, `RelativeTime`, `UnsavedChanges`, `PageSection`, `ReadRow`, `ChoiceBesideForm`, `AddFormFoot`, `useLoad`, `joinLoads`, `useSearchInAddress`, `usePolling`, `useNow`, `usePageTitle`, `useNarrowWindow`, `time.ts`, `listed` |
-| `pages/` | One component per route, `<Name>Page.vue`, in a folder per surface (`pages/devices/`, `pages/plugins/`, `pages/instance/`). The pages at its top are the shell's own: the landing route and the unknown route |
+| `pages/` | One component per route, `<Name>Page.vue`, in a folder per surface (`pages/devices/`, `pages/plugins/`, `pages/assistant/`, `pages/instance/`). The pages at its top are the shell's own: the landing route and the unknown route |
 | `components/` | The primitives |
 
 ## A route and its page
@@ -23,7 +23,7 @@ Every route of the four route tables is in `router/routes.ts`. A page is a lazil
 ```
 
 - Routes are lazily loaded and addressed by path (`to="/devices/42/settings"`), not by name. They are flat, except under a frame several pages share: the pages of one Device are the children of `/devices/:deviceId` (see "The Device frame"), those of one Device Group the children of `/device-groups/:groupId` (see "The Device Group frame") and the Instance pages the children of `/instance` (see "The Instance frame").
-- **The bar needs no entry.** Its entries are the Devices, "Plugins" and "Instance"; which one is current is read off the path, so any route under `/devices/:deviceId`, `/plugins` or `/instance` is already marked. `/alerts` marks the Alert indicator.
+- **The bar needs no entry.** Its entries are the Devices, "Plugins", "Assistant" while the Instance facts say `assistantEnabled` (`sectionEntries(assistantOn)` in `shell/barEntries.ts`, which the bottom tabs read too) and "Instance"; which one is current is read off the path, so any route under `/devices/:deviceId`, `/plugins`, `/assistant` or `/instance` is already marked. `/alerts` marks the Alert indicator.
 - Never write a leading-slash URL by hand outside the router. The router knows the base path the UI is served under; `fetch` and `<img>` do not (see "Images" and "The API client").
 - **A redirect that depends on data** is the page's, not the router's: `/` lands by the number of Devices (`pages/LandingPage.vue`), and the Devices list replaces itself with `/connect` when there are none, each in a `watchEffect` on the shared read.
 - The router scrolls to the top on a new path, keeps the position when only the query changes (`?screen=`, `?q=`), and scrolls to the element a fragment names, below the bar, waiting up to 3 seconds for it to render; a fragment that names nothing by then (or is malformed) is treated as no fragment.
@@ -614,6 +614,25 @@ function add() {
 - It is the first page that renders an image from outside the instance, TRMNL's bucket: a spec and a shot fake it with `fakeRecipeImages()` (`@/testing/images`). `__test__/recipeGalleryHarness.ts` has `fakeGallery(…)` and `mountGallery(at?)`.
 - It never asks again by itself, and has no `real-api/` journey: that would make CI depend on trmnl.com.
 
+## The Assistant page
+
+`/assistant` ([assistant.md](../ui/assistant.md), ADR-0081) is `pages/assistant/AssistantPage.vue`: the title line with "New conversation", and under the Instance facts either `AssistantConversation` or "The Assistant is off".
+
+| File of `pages/assistant/` | Holds |
+| --- | --- |
+| `conversation.ts` | `useConversation()`: the one conversation of the browser tab, on `useChat` of `@ai-sdk/vue`, as `messages`, `running`, `failure`, `send(text)`, `stop()`, `retry()` and `startOver()`. It is kept by app in an effect scope of its own, not by the page, so it outlives the page and a running turn goes on; it is in this folder and not in `reads/` so that the AI SDK is fetched with the page's chunk |
+| `toolCalls.ts` | The pure wording, with a node spec: `toolCallStory(call, names, turnRunning)` answers a call's `state` (`running`, `done`, `failed`, `stopped`), its `words`, the `plugin` with its link, the `detail` of a failure and the `image` of a render; `pluginNamesIn(calls)` reads the Plugins' names off what the tools answered |
+| `markdown.ts` | `renderMarkdown(text)`: `marked`, then DOMPurify with the tags Markdown yields and no `img`. The one place a reply becomes HTML |
+| `AssistantConversation.vue`, `AssistantMessage.vue`, `AssistantToolCall.vue`, `AssistantMarkdown.vue` | The conversation with its opening, the working line, the failed turn's notice and the composer; one message; one tool call; a reply's Markdown, the one `v-html` |
+| `followNewest.ts` | `useFollowNewest(changes)`: keeps the page's end in view while the admin is at it |
+| `assistantWording.ts` | The opening's two paragraphs and the example prompts |
+
+- The turn is `streamAssistantTurn(init)` (`src/api/assistant.ts`), handed to the AI SDK's `DefaultChatTransport` as its `fetch`. It stands on `apiSendForStream(path, init)` of `@/api/client`: a refusal is an `ApiRefusal` and a failed network a `ServerUnreachable`, as everywhere, while a request its `signal` aborted rejects as the browser rejects it, which is how the SDK tells "Stop" from a failure.
+- A message's parts are the AI SDK's `UIMessage` parts, read with `isToolUIPart` and `getToolName` of `ai`. They are the library's types on both ends of the stream, the exception to ADR-0033.
+- A call without an answer is running only while its turn is (`turnRunning`): a stopped or failed turn leaves it "Stopped while …".
+- `__test__/assistantHarness.ts` fakes an Instance with the Assistant on and `POST /api/assistant/chat` as the AI SDK's own UI message stream (`createUIMessageStreamResponse`): `fakeAssistant(...answers)` answers each turn with the next answer, built from `said(...pieces)`, `called(id, tool, input, output)`, `calling(…)` and `refused(…)`, keeps each turn's conversation in `turns`, and `hold()` leaves the next answer open to be said piece by piece (`say`, `finish`). `RENDERED` is what a render puts on the stream; `mountAssistant()`, `ask(screen, text)`, `spoken(screen)` and `toolCalls(screen)` drive and read the page.
+- `real-api/askingTheAssistant.spec.ts` is the journey: it plays an OpenAI-compatible provider on a local port, points the Instance Settings at it and puts them back afterwards.
+
 ## The Alerts page and an Alert's words
 
 `pages/alerts/` holds the Alerts page (`/alerts`) and the words every surface uses for an Alert:
@@ -692,12 +711,13 @@ export function updateDevice(deviceId: string, input: UpdateDeviceInput) {
 }
 ```
 
-`src/api/configuration.ts` has `exportConfiguration`, `checkConfigurationImport` and `importConfiguration`. `src/api/devices.ts` has `listDevices`, `getDevice`, `createDevice` (refused with `device-mac-taken`), `updateDevice`, `deleteDevice`, `listDeviceLogs` and `clearDeviceLogs`. `src/api/instance.ts` has `getInstanceFacts`, `getInstanceSettings` and `updateInstanceSettings`; `src/api/alerts.ts` has `listAlerts` and `sendTestNotification` (refused with `notifications-off` or `notification-failed`). `src/api/assistant.ts` has `listAssistantModels` (a 404 until a base URL is in force) and `testAssistantConnection` (a 404 while the Assistant is off). `src/api/screens.ts` has `listScreens`, `reorderScreens`, `createScreen`, `createFileScreen`, `createMashup`, `assignPlugin`, `updateScreen`, `previewScreenImage`, `replaceScreenImage`, `refreshScreen`, `deleteScreen`, `updateMashup` (by the Screen's id), `unassignPlugin`, and `createSchedule`, `updateSchedule` and `removeSchedule`, which answer the owning Screen.
+`src/api/configuration.ts` has `exportConfiguration`, `checkConfigurationImport` and `importConfiguration`. `src/api/devices.ts` has `listDevices`, `getDevice`, `createDevice` (refused with `device-mac-taken`), `updateDevice`, `deleteDevice`, `listDeviceLogs` and `clearDeviceLogs`. `src/api/instance.ts` has `getInstanceFacts`, `getInstanceSettings` and `updateInstanceSettings`; `src/api/alerts.ts` has `listAlerts` and `sendTestNotification` (refused with `notifications-off` or `notification-failed`). `src/api/assistant.ts` has `listAssistantModels` (a 404 until a base URL is in force), `testAssistantConnection` and `streamAssistantTurn` (both a 404 while the Assistant is off). `src/api/screens.ts` has `listScreens`, `reorderScreens`, `createScreen`, `createFileScreen`, `createMashup`, `assignPlugin`, `updateScreen`, `previewScreenImage`, `replaceScreenImage`, `refreshScreen`, `deleteScreen`, `updateMashup` (by the Screen's id), `unassignPlugin`, and `createSchedule`, `updateSchedule` and `removeSchedule`, which answer the owning Screen.
 
 - `apiGet<T>(path, query?)` and `apiSend<T>(method, path, body?)` from `@/api/client`. The path has no leading slash and no `api/`. `body` is a shared `…Input` type, sent as JSON, or a `FormData` for an upload. A 204 answers `undefined`.
 - Types come from `kuroshiro-shared`. Send only what the `…Input` type declares: the server refuses undeclared keys, so a read model sent back as a write is refused.
 - A page calls these functions and never `fetch`.
 - **An image the server answers to an upload** (a preview that stores nothing) is `apiSendForImage(method, path, formData)`, which answers a `Blob`; show it through `URL.createObjectURL` and revoke the address when it is replaced or the component goes (`ReplaceFile.vue`).
+- **An answer read as it arrives** (the Assistant's turn) is `apiSendForStream(path, init)`, which answers the `Response` itself: see "The Assistant page".
 - **A file the server answers** (an export) is fetched and then saved from an object URL: `apiDownloadChecked(path, query?)` from `@/api/client`, wrapped in the group's file (`exportPlugin(id)`). It rejects with an `ApiRefusal` or a `ServerUnreachable` like any other call, without saving anything; a 200 that is not a `Content-Disposition: attachment`, such as an auth proxy's sign-in page, is a `ServerUnreachable`. The file's name is the server's, from its `Content-Disposition`, and the object URL is revoked 40 seconds after the click, so a browser that reads the `Blob` late still saves it.
 
 ### Failures and their wording

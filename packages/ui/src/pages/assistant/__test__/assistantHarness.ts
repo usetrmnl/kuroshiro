@@ -1,0 +1,131 @@
+import type { UIMessage, UIMessageChunk } from 'ai'
+import { createUIMessageStreamResponse } from 'ai'
+import { http } from 'msw'
+import { expect } from 'vitest'
+import { screenArt } from '@/gallery/screenArt'
+import { api, apiUrl } from '@/testing/api/server'
+import { fakeShellReads, mountApp } from '@/testing/app'
+import { buildInstanceFacts } from '@/testing/fixtures/instance'
+
+/** A reply's text, as the chunks the stream carries it in: one per piece, so a test can hold a reply half said. */
+export function said(...pieces: string[]): UIMessageChunk[] {
+  const id = `text-${pieces.join('').length}-${pieces.length}`
+  return [{ type: 'text-start', id }, ...pieces.map(delta => ({ type: 'text-delta' as const, id, delta })), { type: 'text-end', id }]
+}
+
+/** A tool call that was made, before its answer. */
+export function calling(toolCallId: string, toolName: string, input: unknown): UIMessageChunk[] {
+  return [{ type: 'tool-input-available', toolCallId, toolName, input }]
+}
+
+/** A tool call with what the tool answered. */
+export function called(toolCallId: string, toolName: string, input: unknown, output: unknown): UIMessageChunk[] {
+  return [...calling(toolCallId, toolName, input), { type: 'tool-output-available', toolCallId, output }]
+}
+
+/** A tool call the tool refused, in the tool's words. */
+export function refused(toolCallId: string, toolName: string, input: unknown, errorText: string): UIMessageChunk[] {
+  return [...calling(toolCallId, toolName, input), { type: 'tool-output-error', toolCallId, errorText }]
+}
+
+/** What `render-plugin` puts on the stream for the admin: the image as base64. The drawing is the one every faked Screen image is. */
+export const RENDERED = {
+  render: 'image',
+  image: btoa(decodeURIComponent(screenArt(800, 480).replace('data:image/svg+xml,', ''))),
+  mediaType: 'image/svg+xml',
+}
+
+const OPENING: UIMessageChunk[] = [{ type: 'start' }, { type: 'start-step' }]
+const ENDING: UIMessageChunk[] = [{ type: 'finish-step' }, { type: 'finish' }]
+
+interface HeldTurn {
+  /** Puts more of the answer on the stream, which stays open, once the turn's request has arrived. */
+  say: (...chunks: UIMessageChunk[][]) => Promise<void>
+  /** Ends the answer as a turn that finished. */
+  finish: () => Promise<void>
+}
+
+/**
+ * Fakes an Instance whose Assistant is on, and `POST /api/assistant/chat` as the API answers it: the AI SDK's own
+ * UI message stream. Each turn is answered with the next of `answers` (each a list of {@link said}, {@link called}, …),
+ * and with "Done." once they are used up. `turns` keeps the conversation each request sent.
+ */
+export function fakeAssistant(...answers: UIMessageChunk[][][]) {
+  const turns: UIMessage[][] = []
+  const waiting = [...answers]
+  let holdNext: ((stream: ReadableStreamDefaultController<UIMessageChunk>) => void) | undefined
+
+  fakeShellReads({ instance: buildInstanceFacts({ assistantEnabled: true }) })
+  api.use(http.post(apiUrl('assistant/chat'), async ({ request }) => {
+    turns.push((await request.json() as { messages: UIMessage[] }).messages)
+    const stream = new ReadableStream<UIMessageChunk>({
+      start(controller) {
+        OPENING.forEach(chunk => controller.enqueue(chunk))
+        if (holdNext) {
+          holdNext(controller)
+          holdNext = undefined
+          return
+        }
+        const answer = waiting.shift() ?? [said('Done.')]
+        ;[...answer.flat(), ...ENDING].forEach(chunk => controller.enqueue(chunk))
+        controller.close()
+      },
+    })
+    return createUIMessageStreamResponse({ stream })
+  }))
+
+  return {
+    turns,
+    /** Leaves the next turn's answer open, to be said piece by piece. */
+    hold(): HeldTurn {
+      const held = new Promise<ReadableStreamDefaultController<UIMessageChunk>>((arrived) => {
+        holdNext = arrived
+      })
+      return {
+        say: async (...chunks) => {
+          const stream = await held
+          chunks.flat().forEach(chunk => stream.enqueue(chunk))
+        },
+        finish: async () => {
+          const stream = await held
+          ENDING.forEach(chunk => stream.enqueue(chunk))
+          stream.close()
+        },
+      }
+    },
+  }
+}
+
+export type AssistantScreen = Awaited<ReturnType<typeof mountApp>>
+
+export async function mountAssistant() {
+  const screen = await mountApp({ at: '/assistant' })
+  await expect.element(screen.getByRole('textbox', { name: 'Message to the Assistant' })).toBeVisible()
+  return screen
+}
+
+export const input = (screen: AssistantScreen) => screen.getByRole('textbox', { name: 'Message to the Assistant' })
+
+/** Types a message and sends it with the button. */
+export async function ask(screen: AssistantScreen, text: string) {
+  await input(screen).fill(text)
+  await screen.getByRole('button', { name: 'Send' }).click()
+}
+
+const words = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+
+const conversation = (screen: AssistantScreen) => screen.getByRole('region', { name: 'Conversation' }).element()
+
+/** The conversation as it reads: who spoke, then each thing the message holds, white space collapsed. */
+export function spoken(screen: AssistantScreen) {
+  return [...conversation(screen).querySelectorAll('article')].map(message => [...message.children].map(words).join(' '))
+}
+
+/** Every tool call the conversation tells: its line, where its Plugin's link leads and why it failed. */
+export function toolCalls(screen: AssistantScreen) {
+  return [...conversation(screen).querySelectorAll('.tool-call')].map(call => ({
+    line: words(call.querySelector('.line')!),
+    opens: call.querySelector('a')?.getAttribute('href') ?? undefined,
+    why: call.querySelector('.detail')?.textContent ?? undefined,
+  }))
+}

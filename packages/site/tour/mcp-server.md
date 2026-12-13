@@ -1,6 +1,6 @@
 # MCP Server
 
-An AI client you run yourself, such as Claude Code or Cursor, can work on your Plugins through the [Model Context Protocol](https://modelcontextprotocol.io/): write a Template, look at the data it reads, fix it. Kuroshiro only answers the client's calls. It talks to no language model itself, so the client, its model and the bill for it are yours ([ADR-0080](https://github.com/usetrmnl/kuroshiro/blob/main/docs/adr/0080-an-mcp-server-inside-the-admin-api-lets-an-ai-client-work-on-plugins.md)).
+An AI client you run yourself, such as Claude Code or Cursor, can work on your Plugins through the [Model Context Protocol](https://modelcontextprotocol.io/): write a Template, look at the data it reads, fix it. Kuroshiro only answers the client's calls. The MCP Server talks to no language model itself, so the client, its model and the bill for it are yours ([ADR-0080](https://github.com/usetrmnl/kuroshiro/blob/main/docs/adr/0080-an-mcp-server-inside-the-admin-api-lets-an-ai-client-work-on-plugins.md)).
 
 ## Turn it on
 
@@ -47,3 +47,5 @@ Ask for something like:
 
 - **See a secret.** Data Source header values, password Field Values and the Webhook Token come back as `__KUROSHIRO_REDACTED__`, and that value written back keeps the stored one. What a tool answers goes to whichever provider your client uses. Copy a Webhook URL from the Plugin's page.
 - **Delete, or arrange what a Device shows.** No tool deletes a Plugin or touches Screens, Plugin Assignments, Devices or the Recipe Gallery. A saved change does reach the Devices a Plugin is assigned to at their next render.
+
+No such client? The [Assistant](./assistant) is a chat inside the admin UI that uses the same six tools through a provider you configure.

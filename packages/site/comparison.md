@@ -24,6 +24,8 @@ Kuroshiro isn't the only way to run a TRMNL: the device also works with the offi
 
 The short version: Kuroshiro trades Terminus's multi-user accounts for a simpler single-admin, single-container deployment, while going further than either self-hosted option on per-Device-Model firmware safety and mixed fetch/literal Data Sources within one Plugin.
 
+Kuroshiro also lets a language model build Plugins, in two ways that share one set of tools: an [MCP Server](./tour/mcp-server) for a client you already run, and, as LaraPaper has, an [Assistant](./tour/assistant) chat inside the admin UI for any OpenAI-compatible provider you configure. Both are off until you turn them on.
+
 ## Every BYOS at a glance
 
 TRMNL keeps a [feature matrix of BYOS implementations](https://docs.trmnl.com/go/diy/byos). Here it is with Kuroshiro added, turned on its side so every server fits next to the others.

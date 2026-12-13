@@ -9,7 +9,7 @@ import { expectAccessible } from '@/testing/a11y'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { fakeShellReads, mountApp } from '@/testing/app'
 import { buildAssistantModels } from '@/testing/fixtures/assistant'
-import { buildInstanceSettings } from '@/testing/fixtures/instance'
+import { buildInstanceFacts, buildInstanceSettings } from '@/testing/fixtures/instance'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { fakeSettings } from './instanceSettingsHarness'
 
@@ -97,6 +97,19 @@ describe('instance Settings, the Assistant', () => {
     await expect.element(testButton(screen)).toBeVisible()
     expect(patches).toEqual([{ assistantBaseUrl: OLLAMA }, { assistantModel: 'llama3.1' }])
     expect(underSection(screen)[0]).toBe('The Assistant is on: a base URL and a model are set.')
+  })
+
+  it('gives the Assistant its entry in the navigation once it is on, without a reload', async () => {
+    fakeProvider()
+    const { screen } = await mountSettings(buildInstanceSettings({ assistantBaseUrl: setHere(OLLAMA) }))
+    const entry = screen.getByRole('banner').getByRole('link', { name: 'Assistant' })
+    expect(entry.query()).toBeNull()
+    api.use(http.get(apiUrl('instance'), () => HttpResponse.json(buildInstanceFacts({ assistantEnabled: true }))))
+
+    await model(screen).fill('llama3.1')
+    await userEvent.keyboard('{Enter}')
+
+    await expect.element(entry).toHaveAttribute('href', '/assistant')
   })
 
   it('reads values from the environment, overrides one that is typed over and resets it to the fallback', async () => {

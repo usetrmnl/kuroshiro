@@ -2,11 +2,13 @@
 import type { BarEntry, NamedDevice } from './barEntries'
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { DEVICES_ENTRY, DEVICES_PATH, firstTabLabel, indexOfCurrentEntry, SECTION_ENTRIES } from './barEntries'
+import { DEVICES_ENTRY, DEVICES_PATH, firstTabLabel, indexOfCurrentEntry, sectionEntries } from './barEntries'
 
 const props = defineProps<{
   /** Every Device, in the order they are listed in. */
   devices: NamedDevice[]
+  /** The Assistant is on: it has a tab. */
+  assistantOn?: boolean
 }>()
 
 const route = useRoute()
@@ -18,8 +20,9 @@ The first tab opens the landing route. Tapped while already among the Devices it
 Devices list, which is how "Connect a Device" is reached with a single Device.
 */
 const firstTab = computed<BarEntry>(() => ({ label: firstTabLabel(props.devices), to: amongDevices.value ? DEVICES_PATH : '/' }))
-const tabs = computed(() => [firstTab.value, ...SECTION_ENTRIES])
-const currentSection = computed(() => indexOfCurrentEntry(SECTION_ENTRIES, route.path))
+const sections = computed(() => sectionEntries(props.assistantOn))
+const tabs = computed(() => [firstTab.value, ...sections.value])
+const currentSection = computed(() => indexOfCurrentEntry(sections.value, route.path))
 const current = computed(() => amongDevices.value ? 0 : currentSection.value === -1 ? -1 : currentSection.value + 1)
 </script>
 

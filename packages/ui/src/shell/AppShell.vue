@@ -16,18 +16,19 @@ async function leave() {
   window.location.reload()
 }
 
+const assistantOn = computed(() => instanceFacts.data?.assistantEnabled ?? false)
 const firingAlerts = computed(() => alerts.data?.active.length ?? 0)
 </script>
 
 <template>
-  <Bar class="bar-place" :devices="listedDevices" :firing-alerts="firingAlerts" :can-sign-out="instanceFacts.data?.adminPasswordSet" @sign-out="leave" />
+  <Bar class="bar-place" :devices="listedDevices" :firing-alerts="firingAlerts" :assistant-on="assistantOn" :can-sign-out="instanceFacts.data?.adminPasswordSet" @sign-out="leave" />
   <p v-if="instanceFacts.data?.demoMode" class="demo-line">
     This is the Kuroshiro demo. Image uploads are off, and anyone can change what you see here.
   </p>
   <main class="page">
     <RouterView />
   </main>
-  <BottomTabs class="tabs-place" :devices="listedDevices" />
+  <BottomTabs class="tabs-place" :devices="listedDevices" :assistant-on="assistantOn" />
 </template>
 
 <style scoped>
