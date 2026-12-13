@@ -6,6 +6,7 @@ import { computed } from 'vue'
 import AssistantMarkdown from './AssistantMarkdown.vue'
 import AssistantToolCall from './AssistantToolCall.vue'
 import { toolCallStory } from './toolCalls'
+import { isShown } from './turnEnding'
 
 const props = defineProps<{
   message: UIMessage
@@ -20,11 +21,13 @@ type ShownPart = { key: string, story: ToolCallStory, text?: never } | { key: st
 
 const fromAdmin = computed(() => props.message.role === 'user')
 
-/** What of a message is shown: its text and its tool calls, in the order they came. A model's reasoning and the marks between steps are not. */
+/** What of a message is shown, in the order it came. */
 const shown = computed(() => props.message.parts.flatMap((part, index): ShownPart[] => {
-  if (isToolUIPart(part))
-    return [{ key: part.toolCallId, story: toolCallStory(part, props.pluginNames, props.turnRunning, props.renderImageOf) }]
-  return part.type === 'text' && part.text.trim() ? [{ key: `text-${index}`, text: part.text }] : []
+  if (!isShown(part))
+    return []
+  return isToolUIPart(part)
+    ? [{ key: part.toolCallId, story: toolCallStory(part, props.pluginNames, props.turnRunning, props.renderImageOf) }]
+    : [{ key: `text-${index}`, text: part.text }]
 }))
 </script>
 
