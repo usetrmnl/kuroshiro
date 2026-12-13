@@ -337,6 +337,7 @@ describe('the Assistant page', () => {
       await ask(screen, 'Use **bold** and <b>tags</b>')
 
       await expect.element(screen.getByText('Use **bold** and <b>tags</b>')).toBeVisible()
+      await expect.element(screen.getByText('Done.')).toBeVisible()
     })
   })
 
