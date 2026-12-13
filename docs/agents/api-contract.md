@@ -2,6 +2,8 @@
 
 `packages/shared` is the admin API's wire contract (ADR-0033). The API answers in its types, and `packages/ui` types its API client and its fixture builders with the same ones. The packaging rules of ADR-0020 stand: source-only, one barrel, a `devDependency` inlined by tsup and Vite, and entities and migrations may only `import type` from it.
 
+The one exception is the Assistant's chat route (`POST /api/assistant/chat`): it streams the AI SDK's UI message protocol, which both ends take from the library, so its body and answer are not types of `packages/shared` (ADR-0081).
+
 ## Where the types live
 
 `packages/shared/src/api/`, one file per resource group: `devices.ts`, `screens.ts`, `plugins.ts`, `alerts.ts`, `assistant.ts`, `instance.ts`, `firmware.ts`, `device-models.ts`, `configuration.ts`, `maintenance.ts`, `errors.ts`. Create a file when its first type lands and add it to `packages/shared/src/index.ts`; there are no subpath exports, so everything is imported from `kuroshiro-shared`. Constants both sides validate against (bounds, patterns, layouts, error codes) sit beside the types.

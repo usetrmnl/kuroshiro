@@ -31,7 +31,7 @@ The provider is called from Kuroshiro's server, not from your browser. For Ollam
 
 Once a base URL and a model are set, **Assistant** appears in the navigation. An empty conversation offers a few prompts to start from. Ask for something like:
 
-> Create a Poll Plugin named "Morning weather" that fetches `https://api.open-meteo.com/v1/forecast?latitude=48.2&longitude=16.4&current=temperature_2m`, write a full Template that shows the temperature, render it and fix what looks wrong.
+> Create a Poll Plugin named "Morning weather" that fetches `https://api.open-meteo.com/v1/forecast?latitude=48.2&longitude=16.4&current=temperature_2m`, write a full Template that shows the temperature, and render it to check that the Template has no error.
 
 The reply streams in as it is written. Each tool call is shown in the conversation with a link to the Plugin it touched, and a render shows the image a Device would receive. **Stop** ends a running turn; **New conversation** starts over.
 
@@ -44,7 +44,9 @@ The reply streams in as it is written. Each tool call is shown in the conversati
 - **A turn stops after twenty tool-call steps.** Kuroshiro counts no tokens and no cost; the provider's dashboard shows the spend.
 
 ::: warning What is sent to the provider
-Your messages, Plugin Templates and whatever the tools read go to the configured provider: Field Values that are not passwords, and what a Data Source answered. With a hosted provider that is a third party. Stored secrets are not sent: Data Source header values, password Field Values and the Webhook Token reach the model as `__KUROSHIRO_REDACTED__`.
+Your messages, Plugin Templates and whatever the tools read go to the configured provider: Field Values that are not passwords, Data Source URLs and bodies, what a Data Source answered, a Webhook Payload, Device names (from `list-plugins`) and, when a Device is named for `preview-plugin-data`, its Sensors and `trmnl.device` values. With a hosted provider that is a third party.
+
+Data Source header values, password Field Values and the Webhook Token are redacted: `get-plugin` answers `__KUROSHIRO_REDACTED__` for them and `preview-plugin-data` answers `••••••••` for a password Field Value. A secret typed into a Data Source's URL or body is not redacted and is sent as stored, so put secrets in a header or a password Field.
 :::
 
 Behind a reverse proxy that buffers responses, a reply arrives all at once instead of as it is written. Turn buffering off for `/api/assistant/chat`.

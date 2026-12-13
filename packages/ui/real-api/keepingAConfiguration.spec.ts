@@ -47,7 +47,11 @@ describe('keeping a Configuration Archive', () => {
     const page = await browser.newPage()
     const failures: string[] = []
     page.on('pageerror', error => failures.push(error.message))
-    page.on('requestfailed', request => failures.push(`${request.method()} ${request.url()}`))
+    // A navigation aborts the page's fetches still in flight; that is the browser leaving, not the API failing.
+    page.on('requestfailed', (request) => {
+      if (request.failure()?.errorText !== 'net::ERR_ABORTED')
+        failures.push(`${request.method()} ${request.url()}`)
+    })
     const exporting = page.getByRole('region', { name: 'Configuration Export' })
     const importing = page.getByRole('region', { name: 'Configuration Import' })
 
