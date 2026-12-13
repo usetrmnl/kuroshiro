@@ -311,6 +311,7 @@ An import never happens on the first step. The server reads the archive and says
 | A Data Source header was redacted and there is none here | "A header of {Plugin} · {Data Source} was redacted and is left out. Enter it on the Plugin's page." |
 | A mirror API key was redacted and there is none here | "{Device}'s mirror API key was redacted. Mirroring is off for {Device} until you enter it." |
 | A password Field Value was redacted and there is none here | "{Plugin}'s Field Value “{label}” was redacted and is empty." |
+| The Assistant's API key was redacted and there is none here | "The Assistant's API key was redacted and is left unset. Enter it in Instance Settings before using the Assistant." |
 | A custom Firmware | "Firmware {version} comes without its file. Upload it again before pushing it." |
 | A Device Model, Palette or Firmware the archive names is not known here | "{Device} names a Device Model this Instance does not know. It is resolved again at its next poll.", and the same shape for a Palette ("… and uses its Device Model's richest Palette.") and a target Firmware ("… and has no target Firmware."). |
 

@@ -301,7 +301,7 @@ export class ConfigurationImportService {
           await this.withEntryContext('Screen', entry.id, () => this.upsertScreen(repos, zip, entry, deviceIdRemap, groupIdRemap, run))
         }
 
-        await this.withEntryContext('Instance Settings', null, () => this.replaceInstanceSettings(repos.instanceSettings, archive.settings))
+        await this.withEntryContext('Instance Settings', null, () => this.replaceInstanceSettings(repos.instanceSettings, archive.settings, run))
 
         if (checkOnly) {
           throw new CheckFinished()
@@ -382,7 +382,7 @@ export class ConfigurationImportService {
   }
 
   /** Replaces the whole Instance Settings row from the archive (ADR-0027): a Setting absent from `entry` is cleared on the target. Refuses before writing anything if a present Setting fails `SETTING_BOUNDS`. */
-  private async replaceInstanceSettings(repo: Repository<InstanceSettings>, entry: InstanceSettingsManifestEntry): Promise<void> {
+  private async replaceInstanceSettings(repo: Repository<InstanceSettings>, entry: InstanceSettingsManifestEntry, run: ImportRun): Promise<void> {
     this.assertSettingsWithinBounds(entry)
 
     const existing = await repo.findOneBy({ id: INSTANCE_SETTINGS_ID })
@@ -391,12 +391,17 @@ export class ConfigurationImportService {
       row[key] = entry[key] ?? null
     for (const key of BOOLEAN_SETTING_KEYS)
       row[key] = entry[key] ?? null
-    for (const key of TEXT_SETTING_KEYS) {
-      // A Redacted Archive carries the sentinel for the API key: the target keeps the key it has (ADR-0028).
-      if (entry[key] !== CONFIGURATION_REDACTION_SENTINEL)
-        row[key] = entry[key] ?? null
-    }
+    for (const key of TEXT_SETTING_KEYS)
+      row[key] = this.resolveTextSetting(entry[key], row[key], run)
     await repo.save(row)
+  }
+
+  /** A Redacted Archive carries the sentinel for the Assistant's API key: the target keeps the key it has, and where it has none the key stays unset with a warning (ADR-0028). */
+  private resolveTextSetting(value: string | null | undefined, current: string | null | undefined, run: ImportRun): string | null {
+    if (value !== CONFIGURATION_REDACTION_SENTINEL) {
+      return value ?? null
+    }
+    return this.resolveRedactedField(Boolean(current), current ?? null, () => null, { kind: 'assistant-api-key-redacted' }, run)
   }
 
   private assertSettingsWithinBounds(entry: InstanceSettingsManifestEntry): void {
