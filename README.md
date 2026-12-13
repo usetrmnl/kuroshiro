@@ -371,7 +371,7 @@ An AI client you run yourself can work on your Plugins through the [Model Contex
 | `preview-plugin-data` | Shows what a Template can read, for the stored Plugin or a draft, and stores nothing |
 | `render-plugin` | Renders a Plugin, or a draft of it, to the image a Device would receive: its Device Model's size, dithered and in its Palette. Answers the Liquid error when a Template fails, and stores nothing |
 
-- **Secrets stay on the server.** Data Source header values, password Field Values and the Webhook Token come back as `__KUROSHIRO_REDACTED__`, and that value written back keeps the stored one. Copy a Webhook URL from the Plugin's page.
+- **Redacted secrets.** Data Source header values, password Field Values and the Webhook Token are hidden from the client: `get-plugin` answers `__KUROSHIRO_REDACTED__` for them, `preview-plugin-data` answers `••••••••` for a password Field Value, and `__KUROSHIRO_REDACTED__` written back keeps the stored one. A secret typed into a Data Source's URL or body is not redacted and is sent as stored. Copy a Webhook URL from the Plugin's page.
 - **Only Plugins.** No tool deletes a Plugin or touches Screens, Plugin Assignments or Devices. A saved change does reach the Devices a Plugin is assigned to at their next render.
 
 ---
@@ -393,7 +393,7 @@ A chat page in the admin UI where a language model you configure works on your P
 2. **Test the connection** with the button in the same section. It says whether the model answered and accepts tools: a model without tool calling cannot be used.
 3. **Open "Assistant"** in the navigation, which is there once a base URL and a model are set, and ask.
 
-- **What is sent to the provider.** Your messages, Plugin Templates and whatever the tools read: Field Values that are not passwords, and what a Data Source answered. With a hosted provider that is a third party. Stored secrets are not sent: Data Source header values, password Field Values and the Webhook Token reach the model as `__KUROSHIRO_REDACTED__`. The API key stays on the server and is never shown again.
+- **What is sent to the provider.** Your messages, Plugin Templates and whatever the tools read: Field Values that are not passwords, Data Source URLs and bodies, what a Data Source answered, a Webhook Payload, Device names (from `list-plugins`) and, when a Device is named for `preview-plugin-data`, its Sensors and `trmnl.device` values. With a hosted provider that is a third party. Data Source header values, password Field Values and the Webhook Token are redacted (`__KUROSHIRO_REDACTED__` from `get-plugin`, `••••••••` from `preview-plugin-data` for a password Field Value). A secret typed into a Data Source's URL or body is not, and is sent as stored. The API key stays on the server and is never shown again.
 - **Changes are saved without asking.** `create-plugin` and `update-plugin` act the moment the model calls them, and there is no undo. Every call is shown in the conversation with a link to the Plugin it touched, and a render shows its image. The model itself is told only that it rendered, or given the Liquid error.
 - **Only Plugins, and nothing is deleted**, as for the MCP Server.
 - **Nothing of a conversation is stored.** It lives in the browser tab and is gone on reload. A turn stops after twenty tool-call steps, or when you press "Stop". Kuroshiro counts no tokens: the provider's dashboard shows the spend.

@@ -45,7 +45,7 @@ Ask for something like:
 
 ## What it cannot do
 
-- **See a secret.** Data Source header values, password Field Values and the Webhook Token come back as `__KUROSHIRO_REDACTED__`, and that value written back keeps the stored one. What a tool answers goes to whichever provider your client uses. Copy a Webhook URL from the Plugin's page.
+- **See a redacted secret.** Data Source header values, password Field Values and the Webhook Token are hidden: `get-plugin` answers `__KUROSHIRO_REDACTED__` for them, `preview-plugin-data` answers `••••••••` for a password Field Value, and `__KUROSHIRO_REDACTED__` written back keeps the stored one. A secret typed into a Data Source's URL or body is not redacted. What a tool answers, a Webhook Payload, Device names and a named Device's Sensors included, goes to whichever provider your client uses. Copy a Webhook URL from the Plugin's page.
 - **Delete, or arrange what a Device shows.** No tool deletes a Plugin or touches Screens, Plugin Assignments, Devices or the Recipe Gallery. A saved change does reach the Devices a Plugin is assigned to at their next render.
 
 No such client? The [Assistant](./assistant) is a chat inside the admin UI that uses the same six tools through a provider you configure.
