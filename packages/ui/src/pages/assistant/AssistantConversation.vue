@@ -103,6 +103,7 @@ defineExpose({ startOver })
       :key="message.id"
       :message="message"
       :plugin-names="pluginNames"
+      :render-image-of="conversation.renderImageOf"
       :turn-running="running && message === lastMessage"
     />
     <LoadingLine class="working" :shown="running">

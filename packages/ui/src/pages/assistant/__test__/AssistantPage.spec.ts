@@ -225,6 +225,7 @@ describe('the Assistant page', () => {
       await ask(screen, 'How many Plugins do I have?')
 
       await expect.element(screen.getByRole('status').filter({ hasText: 'The Assistant answered.' })).toBeInTheDocument()
+      await expect.element(screen.getByText('Two Plugins.')).toBeVisible()
       expect(screen.getByRole('status').filter({ hasText: 'The Assistant answered.' }).element()).toBe(region)
       expect(announced(screen)).toBe('The Assistant answered.')
       expect(screen.getByText('Two Plugins.').element().closest('[role=status], [aria-live]')).toBeNull()
@@ -370,6 +371,22 @@ describe('the Assistant page', () => {
       expect(image.element().getAttribute('src')).toMatch(/^data:image\/svg\+xml;base64,/)
       await expect.poll(() => (image.element() as HTMLImageElement).naturalWidth).toBe(800)
       await expect.element(screen.getByRole('link', { name: 'Morning weather' }).last()).toHaveAttribute('href', '/plugins/weather')
+    })
+
+    it('posts the next turn without the image of a render, and goes on showing it', async () => {
+      const faked = fakeAssistant([called('call-1', 'get-plugin', { id: 'weather' }, WEATHER), called('call-2', 'render-plugin', { id: 'weather' }, RENDERED), said('It rendered.')])
+      const screen = await mountAssistant()
+      await ask(screen, 'Render Morning weather.')
+      await expect.element(screen.getByText('It rendered.')).toBeVisible()
+
+      await ask(screen, 'Thanks.')
+      await expect.element(screen.getByText('Done.')).toBeVisible()
+
+      expect(JSON.stringify(faked.turns[1])).not.toContain(RENDERED.image)
+      expect(faked.turns[1]!.flatMap(message => message.parts).flatMap(part => 'output' in part ? [part.output] : [])).toEqual([WEATHER, { render: 'image' }])
+      const image = screen.getByRole('img', { name: 'Morning weather as rendered' })
+      await expect.element(image).toBeVisible()
+      await expect.poll(() => (image.element() as HTMLImageElement).naturalWidth).toBe(800)
     })
 
     it('tells a Liquid error and a refusal in their own words', async () => {
