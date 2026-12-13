@@ -13,6 +13,10 @@ import { assistantTools } from './assistant-tools.js'
 
 const REQUEST_TIMEOUT_MS = 30_000
 const MODELS_TIMEOUT_MS = 10_000
+/** How long a step waits for the provider's first answer before the turn ends (a slow local model may need a while to load). */
+export const ASSISTANT_FIRST_ANSWER_TIMEOUT_MS = 120_000
+/** A comment sent this often keeps a proxy's idle timeout from cutting a stream that has nothing to say yet. */
+const KEEP_ALIVE_MS = 15_000
 /** A turn ends after this many steps: a model call, then the tools it asked for (ADR-0081). */
 export const ASSISTANT_STEP_LIMIT = 20
 
@@ -24,8 +28,51 @@ export interface ConfiguredAssistantProvider {
 }
 
 /** The provider of the Assistant (ADR-0081), built from the saved Settings for each request so a saved change applies at once. */
-export function createAssistantProvider({ baseUrl, apiKey }: Pick<ConfiguredAssistantProvider, 'baseUrl' | 'apiKey'>) {
-  return createOpenAICompatible({ name: 'assistant', baseURL: baseUrl.replace(/\/+$/, ''), ...(apiKey ? { apiKey } : {}) })
+export function createAssistantProvider({ baseUrl, apiKey }: Pick<ConfiguredAssistantProvider, 'baseUrl' | 'apiKey'>, fetch?: typeof globalThis.fetch) {
+  return createOpenAICompatible({ name: 'assistant', baseURL: baseUrl.replace(/\/+$/, ''), ...(apiKey ? { apiKey } : {}), ...(fetch ? { fetch } : {}) })
+}
+
+/** The words a turn ends with when the provider does not answer in time. */
+function notAnsweredText(timeoutMs: number): string {
+  return `The provider did not answer within ${Math.round(timeoutMs / 1000)} seconds.`
+}
+
+/** A `fetch` that gives up when the provider has sent no response head within `timeoutMs`; the body of an answer is then bounded by the stream's own first-chunk timeout. */
+function fetchWithAnswerTimeout(timeoutMs: number): typeof globalThis.fetch {
+  return async (input, init) => {
+    const timer = new AbortController()
+    const handle = setTimeout(() => timer.abort(new Error(notAnsweredText(timeoutMs))), timeoutMs)
+    try {
+      return await fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, timer.signal]) : timer.signal })
+    }
+    finally {
+      clearTimeout(handle)
+    }
+  }
+}
+
+/**
+ * A stream the provider cut short rejects its reader, and one it left silent past the first-answer timeout ends with an `abort` part; this turns both into
+ * the `error` part an early failure is, so the turn ends with the failure's words. `onAbort` gives the error an abort stands for.
+ */
+function endsWithErrorChunk<T extends { type: string }>(source: ReadableStream<T>, onAbort: () => unknown): ReadableStream<T> {
+  const reader = source.getReader()
+  return new ReadableStream<T>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read()
+        if (done)
+          controller.close()
+        else
+          controller.enqueue(value.type === 'abort' ? ({ type: 'error', error: onAbort() } as unknown as T) : value)
+      }
+      catch (error) {
+        controller.enqueue({ type: 'error', error } as unknown as T)
+        controller.close()
+      }
+    },
+    cancel: reason => reader.cancel(reason),
+  })
 }
 
 /** The text a provider refusal or a network failure carries: the provider's own words where it gave any. */
@@ -67,6 +114,9 @@ const connectionTestTool = tool({
 
 @Injectable()
 export class AssistantService {
+  /** Settable so a test need not wait out the real timeout. */
+  firstAnswerTimeoutMs = ASSISTANT_FIRST_ANSWER_TIMEOUT_MS
+
   constructor(
     private readonly settings: InstanceSettingsService,
     private readonly pluginTools: McpToolsService,
@@ -96,7 +146,7 @@ export class AssistantService {
         abort.abort()
     })
     const result = streamText({
-      model: createAssistantProvider(provider)(provider.model),
+      model: createAssistantProvider(provider, fetchWithAnswerTimeout(this.firstAnswerTimeoutMs))(provider.model),
       system: PLUGIN_TOOL_INSTRUCTIONS,
       // A turn the admin stopped, or one that failed, leaves a tool call without its answer in the conversation the browser sends back.
       messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
@@ -104,11 +154,13 @@ export class AssistantService {
       stopWhen: isStepCount(ASSISTANT_STEP_LIMIT),
       maxRetries: 0,
       abortSignal: abort.signal,
+      timeout: { firstChunkMs: this.firstAnswerTimeoutMs },
       onError: () => {},
     })
     await pipeUIMessageStreamToResponse({
       response,
-      stream: toUIMessageStream({ stream: result.stream, tools, onError: refusalText, redactToolErrors: false }),
+      stream: toUIMessageStream({ stream: endsWithErrorChunk(result.stream, () => abort.signal.aborted ? new Error('The turn was stopped.') : new Error(notAnsweredText(this.firstAnswerTimeoutMs))), tools, onError: refusalText, redactToolErrors: false }),
+      keepAliveMs: KEEP_ALIVE_MS,
     })
   }
 

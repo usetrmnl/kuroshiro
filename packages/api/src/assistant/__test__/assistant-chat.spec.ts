@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net'
 import type { HttpTestApp } from '../../test/httpApp.js'
 import { Buffer } from 'node:buffer'
 import { createServer } from 'node:http'
+import { Logger } from '@nestjs/common'
 import { CONFIGURATION_REDACTION_SENTINEL as SENTINEL } from 'kuroshiro-shared'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { McpToolsService } from '../../mcp/mcp-tools.service.js'
@@ -230,6 +231,40 @@ describe('the Assistant chat route', () => {
     expect(text).toContain('"type":"error"')
     expect(text).toContain('Incorrect API key provided')
     expect(text).not.toContain('sk-secret')
+  })
+
+  it('ends the stream with an error chunk when the provider drops the connection after some text, and logs no internal error', async () => {
+    steps = [(response) => {
+      response.setHeader('content-type', 'text/event-stream')
+      response.write(`data: ${JSON.stringify({ id: 'c', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { role: 'assistant', content: 'partial' }, finish_reason: null }] })}\n\n`)
+      setTimeout(() => response.destroy(), 50)
+    }]
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {})
+    const text = await (await chat()).text()
+    expect(text).toContain('partial')
+    expect(text).toContain('"type":"error"')
+    expect(logged).not.toHaveBeenCalled()
+    logged.mockRestore()
+  })
+
+  it('ends the turn with an error when the provider never answers', async () => {
+    open.app.get(AssistantService).firstAnswerTimeoutMs = 200
+    steps = [() => {}]
+    const text = await (await chat()).text()
+    expect(text).toContain('"type":"error"')
+    expect(text).toContain('did not answer')
+    await vi.waitFor(() => expect(providerClosed).toBe(true))
+  })
+
+  it('ends the turn with an error when the provider answers its head but sends nothing', async () => {
+    open.app.get(AssistantService).firstAnswerTimeoutMs = 200
+    steps = [(response) => {
+      response.setHeader('content-type', 'text/event-stream')
+      response.flushHeaders()
+    }]
+    const text = await (await chat()).text()
+    expect(text).toContain('"type":"error"')
+    expect(text).toContain('did not answer')
   })
 
   it('refuses a body that is not a conversation', async () => {
