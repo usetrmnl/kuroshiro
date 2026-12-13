@@ -1,5 +1,6 @@
 import type { BooleanSettingKey, SettingKey, TextSettingKey } from 'kuroshiro-shared'
 import { BOOLEAN_SETTING_KEYS, MAX_TEXT_SETTING_LENGTH, SETTING_BOUNDS, TEXT_SETTING_KEYS } from 'kuroshiro-shared'
+import { ASSISTANT_BASE_URL_MESSAGE, isSavableAssistantBaseUrl } from './assistant-base-url.js'
 
 function isTextSettingKey(key: string): key is TextSettingKey {
   return (TEXT_SETTING_KEYS as readonly string[]).includes(key)
@@ -16,6 +17,8 @@ function isBooleanSettingKey(key: SettingKey | BooleanSettingKey): key is Boolea
  */
 export function settingViolation(key: SettingKey | BooleanSettingKey | TextSettingKey, value: unknown): string | null {
   if (isTextSettingKey(key)) {
+    if (key === 'assistantBaseUrl' && typeof value === 'string' && value.length <= MAX_TEXT_SETTING_LENGTH && !isSavableAssistantBaseUrl(value))
+      return ASSISTANT_BASE_URL_MESSAGE
     return typeof value === 'string' && value.length <= MAX_TEXT_SETTING_LENGTH ? null : `${key} must be text of at most ${MAX_TEXT_SETTING_LENGTH} characters`
   }
   if (isBooleanSettingKey(key)) {
