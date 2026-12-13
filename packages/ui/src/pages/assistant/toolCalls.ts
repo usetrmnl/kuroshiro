@@ -39,10 +39,6 @@ const fieldsOf = (value: unknown): Fields => typeof value === 'object' && value 
 
 const textOf = (value: unknown) => typeof value === 'string' && value ? value : undefined
 
-export function toolCallOf(part: UIMessage['parts'][number]): ToolCallPart | undefined {
-  return isToolUIPart(part) ? part : undefined
-}
-
 /** Every tool call of a conversation, in the order they were made. */
 export function toolCallsIn(messages: UIMessage[]): ToolCallPart[] {
   return messages.flatMap(message => message.parts.filter(isToolUIPart))
@@ -76,7 +72,7 @@ function pluginOf(input: Fields, output: Fields, names: Map<string, string>): To
  * A call without an answer is running only while its turn is: a turn that was stopped or failed leaves it without one.
  * It says "stopped while", not "did not": the server may have finished what it had begun.
  */
-export function toolCallStory(call: ToolCallPart, names: Map<string, string>, turnRunning = true): ToolCallStory {
+export function toolCallStory(call: ToolCallPart, names: Map<string, string>, turnRunning: boolean): ToolCallStory {
   const tool = getToolName(call)
   const input = fieldsOf(call.input)
   const output = fieldsOf(call.output)
@@ -94,4 +90,13 @@ export function toolCallStory(call: ToolCallPart, names: Map<string, string>, tu
     ...(detail ? { detail } : {}),
     ...(image ? { image } : {}),
   }
+}
+
+/**
+ * Whether the turn that failed can be asked again as it was: only while it made no tool call. Asking again
+ * runs the turn from its start, and a call it had made, such as creating a Plugin, would be made a second time.
+ */
+export function repeatable(messages: UIMessage[]): boolean {
+  const last = messages.at(-1)
+  return last !== undefined && (last.role === 'user' || !last.parts.some(isToolUIPart))
 }

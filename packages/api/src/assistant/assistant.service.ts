@@ -98,7 +98,8 @@ export class AssistantService {
     const result = streamText({
       model: createAssistantProvider(provider)(provider.model),
       system: PLUGIN_TOOL_INSTRUCTIONS,
-      messages: await convertToModelMessages(messages, { tools }),
+      // A turn the admin stopped, or one that failed, leaves a tool call without its answer in the conversation the browser sends back.
+      messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
       tools,
       stopWhen: isStepCount(ASSISTANT_STEP_LIMIT),
       maxRetries: 0,

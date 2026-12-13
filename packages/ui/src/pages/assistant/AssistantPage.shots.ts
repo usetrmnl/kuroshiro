@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fakeShellReads, mountApp } from '@/testing/app'
 import { expectPageScreenshots } from '@/testing/screenshots'
-import { ask, called, fakeAssistant, mountAssistant, refused, RENDERED, said } from './__test__/assistantHarness'
+import { askByKeyboard, called, fakeAssistant, mountAssistant, refused, RENDERED, said } from './__test__/assistantHarness'
 
 const WEATHER = { id: 'weather', name: 'Morning weather' }
 
@@ -23,7 +23,7 @@ describe('the Assistant page', () => {
     ])
     const screen = await mountAssistant()
     await expect.element(screen.getByRole('banner').getByRole('link', { name: 'Kitchen' })).toBeVisible()
-    await ask(screen, 'Create a Poll Plugin named "Morning weather" that shows the temperature in Vienna, and render it.')
+    await askByKeyboard(screen, 'Create a Poll Plugin named "Morning weather" that shows the temperature in Vienna, and render it.')
     await expect.element(screen.getByRole('img', { name: 'Morning weather as rendered' })).toBeVisible()
     await expect.element(screen.getByText('It is not assigned to a Device yet.')).toBeVisible()
     await expect.poll(() => (screen.getByRole('img', { name: 'Morning weather as rendered' }).element() as HTMLImageElement).naturalWidth).toBe(800)

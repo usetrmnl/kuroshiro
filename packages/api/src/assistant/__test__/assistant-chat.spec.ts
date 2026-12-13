@@ -183,6 +183,23 @@ describe('the Assistant chat route', () => {
     expect(JSON.stringify(received[0]!.body)).not.toContain(PNG.toString('base64'))
   })
 
+  it('answers a conversation that holds a tool call a stopped turn left without its answer', async () => {
+    const stopped = [
+      ...user('render it'),
+      { id: 'a1', role: 'assistant', parts: [
+        { type: 'text', text: 'One moment' },
+        { type: 'tool-render-plugin', toolCallId: 'call_1', state: 'input-available', input: { id: PLUGIN_ID } },
+      ] },
+      { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'never mind' }] },
+    ]
+
+    const response = await chat(stopped)
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('hello')
+    expect(JSON.stringify(received[0]!.body.messages)).not.toContain('call_1')
+  })
+
   it('stops a turn after twenty steps', async () => {
     steps = [calls('list-plugins', {})]
     const text = await (await chat()).text()

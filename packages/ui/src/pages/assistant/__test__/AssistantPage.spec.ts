@@ -305,6 +305,31 @@ describe('the Assistant page', () => {
       expect(faked.turns[1]!.map(message => message.role)).toEqual(['user'])
     })
 
+    it('offers no "Try again" once the turn has made a tool call, which asking again would make a second time', async () => {
+      fakeAssistant([called('call-1', 'create-plugin', { kind: 'Poll', name: 'Morning weather' }, WEATHER), [{ type: 'error', errorText: 'Rate limit reached.' }]])
+      const screen = await mountAssistant()
+      await ask(screen, 'Make a Plugin.')
+
+      await expect.element(screen.getByRole('alert')).toHaveTextContent('The Assistant did not answer. Rate limit reached.')
+      expect(toolCalls(screen)).toEqual([{ line: 'Created Morning weather', opens: '/plugins/weather' }])
+      expect(screen.getByRole('button', { name: 'Try again' }).query()).toBeNull()
+    })
+
+    it('goes on with the next message after a turn that was stopped inside a tool call', async () => {
+      const faked = fakeAssistant()
+      const turn = faked.hold()
+      const screen = await mountAssistant()
+      await ask(screen, 'Render it.')
+      await turn.say(calling('call-1', 'render-plugin', { id: 'weather' }))
+      await expect.poll(() => toolCalls(screen)).toHaveLength(1)
+      await screen.getByRole('button', { name: 'Stop' }).click()
+
+      await ask(screen, 'Never mind.')
+
+      await expect.poll(() => spoken(screen).at(-1)).toBe('Assistant Done.')
+      expect(faked.turns[1]!.map(message => message.role)).toEqual(['user', 'assistant', 'user'])
+    })
+
     it('says that the server is not answering when the request fails', async () => {
       fakeShellReads({ instance: buildInstanceFacts({ assistantEnabled: true }) })
       const screen = await mountAssistant()
@@ -323,6 +348,16 @@ describe('the Assistant page', () => {
       await expect.element(screen.getByRole('alert')).toBeVisible()
       expect(screen.getByRole('alert').element().textContent).not.toContain('{')
     })
+  })
+
+  it('says that the Assistant could not be loaded when the Instance facts cannot be read', async () => {
+    fakeShellReads()
+    api.use(http.get(apiUrl('instance'), () => apiErrorResponse({ statusCode: 500, code: 'internal' })))
+    const screen = await mountApp({ at: '/assistant' })
+
+    await expect.element(screen.getByRole('alert').getByText('Could not load the Assistant.')).toBeVisible()
+    await expect.element(screen.getByRole('button', { name: 'Try again' })).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Message to the Assistant' }).query()).toBeNull()
   })
 
   it('is accessible and does not scroll sideways, empty and with a conversation', async () => {

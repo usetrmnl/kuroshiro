@@ -16,7 +16,7 @@ The bar has the entry "Assistant" between "Plugins" and "Instance", and the phon
 
 The page is for one thing: asking for a Plugin, or for a change to one, and seeing what was done.
 
-Title line "Assistant", with the plain button "New conversation" at its right. Under it, on the heavy rule, the conversation; under that the line of a running turn, a failed turn's notice, and the composer. The composer sticks to the foot of the window, above the bottom tabs on a phone, so it stays in reach under a long conversation. While the admin is at the end of the page it follows what arrives; once they scroll up it stays where they put it.
+Title line "Assistant", with the plain button "New conversation" at its right. Under it, on the heavy rule, the conversation; at its end the line of a running turn and a failed turn's notice; under it the composer. The composer sticks to the foot of the window, above the bottom tabs on a phone, so it stays in reach under a long conversation. While the admin is at the end of the page it follows what arrives; once they scroll up it stays where they put it.
 
 ### An empty conversation
 
@@ -59,7 +59,7 @@ A textarea named "Message to the Assistant", placeholder "Ask for a Plugin, or f
 
 - Enter or "Send" sends the message, empties the input and keeps the focus in it. A message of nothing but white space is not sent.
 - **While a turn runs** the button is "Stop", plain, and the line "The Assistant is working" with the loading mark stands over the composer. What is typed meanwhile stays in the input; Enter does not send it.
-- **"Stop"** ends the turn: the request is aborted, which ends the provider's request. What had arrived stays.
+- **"Stop"** ends the turn: the request is aborted, which ends the provider's request. What had arrived stays. A tool call it cut off stays in the conversation as "Stopped while …" and is left out of what the model is sent on the next turn.
 - **"New conversation"** ends a running turn, empties the conversation and gives the input the focus. It asks nothing.
 
 ### What is kept
@@ -72,7 +72,7 @@ The conversation lives in the browser tab's memory. It survives a visit to anoth
 |---|---|
 | The Instance facts are loading or failed | The title line, then the loading line "Loading the Assistant" or the notice "Could not load the Assistant." |
 | The Assistant is off | The empty state "The Assistant is off": "It is on once a base URL and a model are set for its provider." with the button "Set up the Assistant", which opens Instance Settings at `#assistant`. No "New conversation" and no composer. |
-| A turn failed | The notice "The Assistant did not answer." with the reason and "Try again", under what had arrived. The reason is the provider's own words when the provider refused, and otherwise what the API client words: "Kuroshiro's server is not answering." "Try again" asks for the answer again with the conversation as it stands. |
+| A turn failed | The notice "The Assistant did not answer." with the reason and "Try again", under what had arrived. The reason is the provider's own words when the provider refused, and otherwise what the API client words: "Kuroshiro's server is not answering." "Try again" asks for the answer again, and is there only while the failed turn made no tool call: asking again runs the turn from its start, and a Plugin it had created would be created a second time. After such a turn the admin goes on with a new message. |
 
 Nothing on the page is red.
 
@@ -107,5 +107,5 @@ Decided on the agent's own call:
 - The entry stands between "Plugins" and "Instance", since the Assistant works on Plugins.
 - A reply renders no image, whatever its address.
 - A turn goes on while the admin is on another page.
-- "Try again" on a failed turn.
+- "Try again" on a failed turn, withheld once the turn made a tool call.
 - The address `/assistant` says "The Assistant is off" while it is, in place of a "not found" page.

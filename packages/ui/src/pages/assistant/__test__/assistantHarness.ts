@@ -2,6 +2,7 @@ import type { UIMessage, UIMessageChunk } from 'ai'
 import { createUIMessageStreamResponse } from 'ai'
 import { http } from 'msw'
 import { expect } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { screenArt } from '@/gallery/screenArt'
 import { api, apiUrl } from '@/testing/api/server'
 import { fakeShellReads, mountApp } from '@/testing/app'
@@ -115,6 +116,12 @@ export async function ask(screen: AssistantScreen, text: string) {
 const words = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 
 const conversation = (screen: AssistantScreen) => screen.getByRole('region', { name: 'Conversation' }).element()
+
+/** Types a message and sends it with Enter: a shot reaches its state without a click. */
+export async function askByKeyboard(screen: AssistantScreen, text: string) {
+  await input(screen).fill(text)
+  await userEvent.keyboard('{Enter}')
+}
 
 /** The conversation as it reads: who spoke, then each thing the message holds, white space collapsed. */
 export function spoken(screen: AssistantScreen) {

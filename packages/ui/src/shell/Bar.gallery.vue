@@ -30,11 +30,6 @@ const long = [{ id: 'kitchen', name: 'Kitchen by the window' }]
         <Bar class="bar" :devices="three" :firing-alerts="1" />
       </RouteStage>
     </Specimen>
-    <Specimen caption="the Assistant on" wide>
-      <RouteStage at="/assistant">
-        <Bar class="bar" :devices="three" assistant-on />
-      </RouteStage>
-    </Specimen>
   </SpecimenRow>
   <SpecimenRow title="The Devices">
     <Specimen caption="no Devices" wide>

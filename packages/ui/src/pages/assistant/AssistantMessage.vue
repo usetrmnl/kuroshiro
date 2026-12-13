@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { UIMessage } from 'ai'
 import type { ToolCallStory } from './toolCalls'
+import { isToolUIPart } from 'ai'
 import { computed } from 'vue'
 import AssistantMarkdown from './AssistantMarkdown.vue'
 import AssistantToolCall from './AssistantToolCall.vue'
-import { toolCallOf, toolCallStory } from './toolCalls'
+import { toolCallStory } from './toolCalls'
 
 const props = defineProps<{
   message: UIMessage
@@ -20,9 +21,8 @@ const fromAdmin = computed(() => props.message.role === 'user')
 
 /** What of a message is shown: its text and its tool calls, in the order they came. A model's reasoning and the marks between steps are not. */
 const shown = computed(() => props.message.parts.flatMap((part, index): ShownPart[] => {
-  const call = toolCallOf(part)
-  if (call)
-    return [{ key: call.toolCallId, story: toolCallStory(call, props.pluginNames, props.turnRunning) }]
+  if (isToolUIPart(part))
+    return [{ key: part.toolCallId, story: toolCallStory(part, props.pluginNames, props.turnRunning) }]
   return part.type === 'text' && part.text.trim() ? [{ key: `text-${index}`, text: part.text }] : []
 }))
 </script>

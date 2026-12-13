@@ -8,13 +8,14 @@ import AssistantMessage from './AssistantMessage.vue'
 import { EXAMPLE_PROMPTS, WHAT_THE_ASSISTANT_DOES, WRITES_ARE_NOT_CONFIRMED } from './assistantWording'
 import { useConversation } from './conversation'
 import { useFollowNewest } from './followNewest'
-import { pluginNamesIn, toolCallsIn } from './toolCalls'
+import { pluginNamesIn, repeatable, toolCallsIn } from './toolCalls'
 
 const conversation = useConversation()
 const { messages, running, failure } = conversation
 
 const pluginNames = computed(() => pluginNamesIn(toolCallsIn(messages.value)))
 const lastMessage = computed(() => messages.value.at(-1))
+const canAskAgain = computed(() => repeatable(messages.value))
 
 useFollowNewest(messages)
 
@@ -76,12 +77,18 @@ defineExpose({ startOver })
       :plugin-names="pluginNames"
       :turn-running="running && message === lastMessage"
     />
+    <LoadingLine class="working" :shown="running">
+      The Assistant is working
+    </LoadingLine>
+    <Notice
+      v-if="failure"
+      class="failed"
+      title="The Assistant did not answer."
+      :reason="failure"
+      :action="canAskAgain ? 'Try again' : undefined"
+      @act="conversation.retry"
+    />
   </section>
-
-  <LoadingLine class="working" :shown="running">
-    The Assistant is working
-  </LoadingLine>
-  <Notice v-if="failure" class="failed" title="The Assistant did not answer." :reason="failure" action="Try again" @act="conversation.retry" />
 
   <form ref="composer" class="composer" @submit.prevent="send">
     <Textarea
