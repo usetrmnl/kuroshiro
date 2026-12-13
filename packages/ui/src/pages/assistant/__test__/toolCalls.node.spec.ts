@@ -1,7 +1,7 @@
 import type { UIMessage } from 'ai'
 import type { ToolCallPart } from '../toolCalls'
 import { describe, expect, it } from 'vitest'
-import { pluginNamesIn, repeatable, toolCallStory } from '../toolCalls'
+import { keptRenderImages, pluginNamesIn, repeatable, toolCallStory, withoutRenderImages } from '../toolCalls'
 
 const WEATHER = { id: 'weather', name: 'Morning weather' }
 
@@ -112,5 +112,38 @@ describe('repeatable', () => {
 
   it('is not an empty conversation', () => {
     expect(repeatable([])).toBe(false)
+  })
+})
+
+describe('withoutRenderImages', () => {
+  it('drops the image of each render and leaves every other part as it was', () => {
+    const read = call('get-plugin', { toolCallId: 'call-1', input: { id: 'weather' }, output: WEATHER })
+    const failed = call('render-plugin', { toolCallId: 'call-2', output: { render: 'liquid-error', text: 'tag "iff" not found' } })
+    const rendered = call('render-plugin', { toolCallId: 'call-3', input: { id: 'weather' }, output: { render: 'image', image: 'AAAA', mediaType: 'image/png' } })
+    const text = { type: 'text' as const, text: 'It rendered.' }
+    const messages: UIMessage[] = [{ id: 'a1', role: 'assistant', parts: [read, failed, rendered, text] }]
+
+    expect(withoutRenderImages(messages)).toEqual([
+      { id: 'a1', role: 'assistant', parts: [read, failed, { ...rendered, output: { render: 'image' } }, text] },
+    ])
+  })
+})
+
+describe('keptRenderImages', () => {
+  const rendered = (image: string) => call('render-plugin', { output: { render: 'image', image, mediaType: 'image/png' } })
+
+  it('answers the address of the image a tool call holds', () => {
+    const images = keptRenderImages()
+
+    expect(images.of(call('render-plugin', { state: 'input-available', output: undefined }))).toBeUndefined()
+    expect(images.of(rendered('AAAA'))).toBe('data:image/png;base64,AAAA')
+    expect(images.of(rendered('AAAA'))).toBe('data:image/png;base64,AAAA')
+  })
+
+  it('answers the new image when a provider gives a later call the id of an earlier one', () => {
+    const images = keptRenderImages()
+    images.of(rendered('AAAA'))
+
+    expect(images.of(rendered('BBBB'))).toBe('data:image/png;base64,BBBB')
   })
 })
