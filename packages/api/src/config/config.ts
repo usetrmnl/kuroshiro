@@ -3,6 +3,7 @@ import process from 'node:process'
 import { Logger } from '@nestjs/common'
 import { BOOLEAN_SETTING_ENV_VARS, SETTING_ENV_VARS, TEXT_SETTING_ENV_VARS } from 'kuroshiro-shared'
 import cron from 'node-cron'
+import { isSavableAssistantBaseUrl } from '../settings/assistant-base-url.js'
 import { isHostOrRange } from '../utils/ssrfGuard.js'
 import { ENV_VARS, RENAMED_ENV_VARS } from './env-vars.js'
 
@@ -92,6 +93,16 @@ function parseHostListEnv(name: string): string[] {
   return entries.filter(isHostOrRange)
 }
 
+/** The Assistant's base URL from the environment; one that is not an absolute http or https URL is treated as unset, with a logged warning. */
+function parseBaseUrlEnv(name: string): ParsedEnv<string | null> {
+  const parsed = parseTextEnv(name)
+  if (parsed.value !== null && !isSavableAssistantBaseUrl(parsed.value)) {
+    console.warn(`${name} is not an absolute http or https URL ("${parsed.value}"), and it is ignored`)
+    return { value: null, source: 'default' }
+  }
+  return parsed
+}
+
 export default () => {
   const lowBatteryPercent = parseIntEnv(SETTING_ENV_VARS.lowBatteryPercent, DEFAULT_LOW_BATTERY_PERCENT)
   const offlineMultiplier = parseIntEnv(SETTING_ENV_VARS.offlineMultiplier, DEFAULT_OFFLINE_MULTIPLIER)
@@ -100,7 +111,7 @@ export default () => {
   const alertRetentionDays = parseIntEnv(SETTING_ENV_VARS.alertRetentionDays, DEFAULT_ALERT_RETENTION_DAYS)
   const deviceLogRetentionDays = parseIntEnv(SETTING_ENV_VARS.deviceLogRetentionDays, DEFAULT_DEVICE_LOG_RETENTION_DAYS)
   const mcpEnabled = parseBooleanEnv(BOOLEAN_SETTING_ENV_VARS.mcpEnabled, DEFAULT_MCP_ENABLED)
-  const assistantBaseUrl = parseTextEnv(TEXT_SETTING_ENV_VARS.assistantBaseUrl)
+  const assistantBaseUrl = parseBaseUrlEnv(TEXT_SETTING_ENV_VARS.assistantBaseUrl)
   const assistantModel = parseTextEnv(TEXT_SETTING_ENV_VARS.assistantModel)
   const assistantApiKey = parseTextEnv(TEXT_SETTING_ENV_VARS.assistantApiKey)
 

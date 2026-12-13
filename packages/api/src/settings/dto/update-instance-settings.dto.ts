@@ -1,6 +1,7 @@
 import type { UpdateInstanceSettingsInput } from 'kuroshiro-shared'
-import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
+import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min, ValidateBy } from 'class-validator'
 import { MAX_TEXT_SETTING_LENGTH, SETTING_BOUNDS } from 'kuroshiro-shared'
+import { ASSISTANT_BASE_URL_MESSAGE, isSavableAssistantBaseUrl } from '../assistant-base-url.js'
 
 export class UpdateInstanceSettingsDto implements UpdateInstanceSettingsInput {
   @IsOptional()
@@ -45,6 +46,7 @@ export class UpdateInstanceSettingsDto implements UpdateInstanceSettingsInput {
   @IsOptional()
   @IsString()
   @MaxLength(MAX_TEXT_SETTING_LENGTH)
+  @ValidateBy({ name: 'isAssistantBaseUrl', validator: { validate: isSavableAssistantBaseUrl, defaultMessage: () => ASSISTANT_BASE_URL_MESSAGE } })
   assistantBaseUrl?: string | null
 
   @IsOptional()
