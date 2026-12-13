@@ -7,6 +7,7 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { APICallError, convertToModelMessages, generateText, isStepCount, pipeUIMessageStreamToResponse, streamText, tool, toUIMessageStream, validateUIMessages } from 'ai'
+import { ASSISTANT_STEP_LIMIT } from 'kuroshiro-shared'
 import { z } from 'zod'
 import { McpToolsService } from '../mcp/mcp-tools.service.js'
 import { PLUGIN_TOOL_INSTRUCTIONS } from '../mcp/plugin-tools.js'
@@ -20,8 +21,6 @@ const MODELS_TIMEOUT_MS = 10_000
 export const ASSISTANT_FIRST_ANSWER_TIMEOUT_MS = 120_000
 /** A comment sent this often keeps a proxy's idle timeout from cutting a stream that has nothing to say yet. */
 const KEEP_ALIVE_MS = 15_000
-/** A turn ends after this many steps: a model call, then the tools it asked for (ADR-0081). */
-export const ASSISTANT_STEP_LIMIT = 20
 
 /** A provider with a base URL and a model in force, as the Assistant uses it. */
 export interface ConfiguredAssistantProvider {
