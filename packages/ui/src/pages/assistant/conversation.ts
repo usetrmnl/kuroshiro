@@ -6,12 +6,16 @@ import { DefaultChatTransport } from 'ai'
 import { computed, effectScope, getCurrentInstance, ref, shallowRef } from 'vue'
 import { streamAssistantTurn } from '@/api/assistant'
 import { useInstanceFacts } from '@/reads/sharedReads'
+import { keptRenderImages, withoutRenderImages } from './toolCalls'
 import { endingOf, failureOf, saysAssistantIsOff } from './turnEnding'
 
 function startConversation(rereadInstanceFacts: () => void) {
   const ending = shallowRef<TurnEnding>({})
   const chat = useChat<UIMessage>({
-    transport: new DefaultChatTransport({ fetch: (_address, init) => streamAssistantTurn(init ?? {}) }),
+    transport: new DefaultChatTransport({
+      fetch: (_address, init) => streamAssistantTurn(init ?? {}),
+      prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: withoutRenderImages(messages) } }),
+    }),
     onFinish({ message, finishReason, isAbort, isError }) {
       ending.value = isAbort || isError ? {} : endingOf(message, finishReason)
     },
@@ -20,6 +24,7 @@ function startConversation(rereadInstanceFacts: () => void) {
         rereadInstanceFacts()
     },
   })
+  const renderImages = keptRenderImages()
   const running = computed(() => chat.status.value === 'submitted' || chat.status.value === 'streaming')
 
   function forgetEnding() {
@@ -29,6 +34,8 @@ function startConversation(rereadInstanceFacts: () => void) {
 
   return {
     messages: chat.messages,
+    /** The address of the image a render answered, built once per tool call. */
+    renderImageOf: renderImages.of,
     /** What is typed and not yet sent. */
     draft: ref(''),
     /** A turn is under way: sent and not yet answered, or being answered. */
@@ -53,6 +60,7 @@ function startConversation(rereadInstanceFacts: () => void) {
       await chat.stop()
       forgetEnding()
       chat.messages.value = []
+      renderImages.forget()
     },
   }
 }

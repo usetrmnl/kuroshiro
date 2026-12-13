@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { UIMessage } from 'ai'
-import type { ToolCallStory } from './toolCalls'
+import type { ToolCallPart, ToolCallStory } from './toolCalls'
 import { isToolUIPart } from 'ai'
 import { computed } from 'vue'
 import AssistantMarkdown from './AssistantMarkdown.vue'
@@ -12,6 +12,7 @@ const props = defineProps<{
   message: UIMessage
   /** The Plugins the conversation's tools have named, by id. */
   pluginNames: Map<string, string>
+  renderImageOf: (call: ToolCallPart) => string | undefined
   /** This message's turn is still under way. */
   turnRunning: boolean
 }>()
@@ -25,7 +26,7 @@ const shown = computed(() => props.message.parts.flatMap((part, index): ShownPar
   if (!isShown(part))
     return []
   return isToolUIPart(part)
-    ? [{ key: part.toolCallId, story: toolCallStory(part, props.pluginNames, props.turnRunning) }]
+    ? [{ key: part.toolCallId, story: toolCallStory(part, props.pluginNames, props.turnRunning, props.renderImageOf) }]
     : [{ key: `text-${index}`, text: part.text }]
 }))
 </script>

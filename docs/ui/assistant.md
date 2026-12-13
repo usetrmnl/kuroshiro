@@ -75,7 +75,7 @@ A turn that replied, one the admin stopped and one that failed get no note.
 
 ### What is kept
 
-The conversation lives in the browser tab's memory. It survives a visit to another page and back, with a message that was typed and not sent, and a turn that was running goes on meanwhile; a reload ends it. Nothing is stored by the API: every turn sends the whole conversation.
+The conversation lives in the browser tab's memory. It survives a visit to another page and back, with a message that was typed and not sent, and a turn that was running goes on meanwhile; a reload ends it. Nothing is stored by the API: every turn sends the whole conversation, without the image of any render: the API tells the model only that it rendered.
 
 ### States
 
