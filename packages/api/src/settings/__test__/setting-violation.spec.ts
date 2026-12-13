@@ -37,4 +37,12 @@ describe('settingViolation', () => {
   it('refuses a boolean Setting sent as a non-boolean', () => {
     expect(settingViolation('firmwareAutoUpdate', 'yes')).toBe('firmwareAutoUpdate must be a boolean, not "yes"')
   })
+
+  it.each(['http://localhost:11434/v1', 'http://ollama:11434/v1', 'https://api.openai.com/v1'])('accepts the base URL %s', (url) => {
+    expect(settingViolation('assistantBaseUrl', url)).toBeNull()
+  })
+
+  it.each(['api.openai.com/v1', 'ftp://host/v1', 'not-a-url', 'localhost:11434/v1'])('refuses the base URL %s', (url) => {
+    expect(settingViolation('assistantBaseUrl', url)).toContain('assistantBaseUrl must be an absolute http or https URL')
+  })
 })
