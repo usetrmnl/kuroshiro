@@ -1,4 +1,5 @@
 import type { ConfigurationManifest } from '../types.js'
+import { CONFIGURATION_REDACTION_SENTINEL } from 'kuroshiro-shared'
 import { describe, expect, it } from 'vitest'
 import { toImportCheck } from '../services/import-check.mapper.js'
 
@@ -6,6 +7,11 @@ const MANIFEST: ConfigurationManifest = { kuroshiroVersion: '0.17.1', schemaVers
 const NOTHING_DONE = { created: {}, updated: {}, devices: { added: [], overwritten: [] }, warnings: [] }
 
 describe('toImportCheck', () => {
+  it('does not count a Redaction Sentinel as an overridden Setting', () => {
+    const check = toImportCheck({ ...MANIFEST, containsSecrets: false, redacted: true }, { assistantModel: 'm', assistantApiKey: CONFIGURATION_REDACTION_SENTINEL }, NOTHING_DONE)
+    expect(check.settings.overridden).toBe(1)
+  })
+
   it('answers the manifest, what the run added and overwrote, its Devices and its warnings', () => {
     const hallway = { id: 'hallway', name: 'Hallway' }
     const kitchen = { id: 'kitchen', name: 'Kitchen' }
