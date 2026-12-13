@@ -47,7 +47,7 @@ Each call the model makes is a bordered line in the reply, in the order the call
 | `preview-plugin-data` | "Reading the data of {Plugin}" | "Read the data of {Plugin}" | "Could not read the data of {Plugin}" | "Stopped while reading the data of {Plugin}" |
 | `render-plugin` | "Rendering {Plugin}" | "Rendered {Plugin}" | "Could not render {Plugin}" | "Stopped while rendering {Plugin}" |
 
-- **The Plugin's name** is the one a tool answered for that id anywhere in the conversation, the newest winning; before any did, the name the call itself carries, and otherwise "this Plugin".
+- **The Plugin's name** is the one a tool answered for that id anywhere in the conversation, the newest winning; before any did, the name a `create-plugin` or `update-plugin` call itself carries, and otherwise "this Plugin". The `name` a data preview or a render carries is an instance name override, not the Plugin's name, and is not shown.
 - **A render** shows its PNG in a plate under the line, named "{Plugin} as rendered".
 - **A failed call** shows why under its line, in mono: the tool's refusal as it was given to the model, or Liquid's error for a Template that did not render.
 - **"Stopped while"**, not "did not": a turn the admin stopped, or one that failed, leaves a call without its answer, and the server may have finished what it had begun.

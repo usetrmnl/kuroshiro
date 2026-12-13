@@ -40,7 +40,7 @@ describe('the Assistant page', () => {
     fakeAssistant()
     const screen = await mountAssistant()
 
-    expect(mainLinks(screen)).toEqual(['Kitchen', 'Connect a Device', 'Plugins', 'Assistant', 'Instance'])
+    await expect.poll(() => mainLinks(screen)).toEqual(['Kitchen', 'Connect a Device', 'Plugins', 'Assistant', 'Instance'])
     await expect.element(screen.getByRole('banner').getByRole('link', { name: 'Assistant' })).toHaveAttribute('aria-current', 'page')
     expect(document.title).toBe('Assistant · Kuroshiro')
   })

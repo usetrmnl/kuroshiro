@@ -42,8 +42,8 @@ export type Conversation = ReturnType<typeof startConversation>
 
 /*
 The conversation belongs to the app, not to the page: it is still there after a visit to a Plugin, with what was
-typed and not sent, and a turn that was under way goes on meanwhile. It is kept by app so that this module, and the AI SDK with it,
-is fetched with the Assistant page and not with the shell.
+typed and not sent, and a turn that was under way goes on meanwhile. It is kept by app so that this module,
+and the AI SDK with it, is fetched with the Assistant page and not with the shell.
 */
 const conversations = new WeakMap<App, Conversation>()
 

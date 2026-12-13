@@ -34,7 +34,7 @@ const unknownTool = (tool: string): Wording => ({ running: `Calling ${tool}`, do
 const UNNAMED_PLUGIN = 'this Plugin'
 
 /** The tools whose `name` input is the Plugin's own name. The data preview and the render take an instance name override there. */
-const NAMES_ITS_PLUGIN = new Set(['create-plugin', 'update-plugin'])
+const TOOLS_NAMING_THEIR_PLUGIN = new Set(['create-plugin', 'update-plugin'])
 
 type Fields = Record<string, unknown>
 
@@ -66,7 +66,7 @@ function stateOf(call: ToolCallPart, output: Fields, turnRunning: boolean): Tool
 
 function pluginOf(tool: string, input: Fields, output: Fields, names: Map<string, string>): ToolCallStory['plugin'] {
   const id = textOf(input.id) ?? textOf(output.id)
-  const givenName = NAMES_ITS_PLUGIN.has(tool) ? textOf(input.name) : undefined
+  const givenName = TOOLS_NAMING_THEIR_PLUGIN.has(tool) ? textOf(input.name) : undefined
   const name = (id && names.get(id)) ?? textOf(output.name) ?? givenName ?? UNNAMED_PLUGIN
   return id ? { name, to: pluginPath(id) } : { name }
 }
