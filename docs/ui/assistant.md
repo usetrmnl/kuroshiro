@@ -57,9 +57,11 @@ Each call the model makes is a bordered line in the reply, in the order the call
 
 A textarea named "Message to the Assistant", placeholder "Ask for a Plugin, or for a change to one", over the line "Enter sends, Shift and Enter starts a new line." and the primary button "Send".
 
-- Enter or "Send" sends the message, empties the input and keeps the focus in it. A message of nothing but white space is not sent.
+- Enter or "Send" sends the message, empties the input and leaves the focus in it, whether the button was pressed by mouse or by keyboard. A message of nothing but white space is not sent.
 - **While a turn runs** the button is "Stop", plain, and the line "The Assistant is working" with the loading mark stands over the composer. What is typed meanwhile stays in the input; Enter does not send it.
-- **"Stop"** ends the turn: the request is aborted, which ends the provider's request. What had arrived stays. A tool call it cut off stays in the conversation as "Stopped while …" and is left out of what the model is sent on the next turn.
+- **"Stop"** ends the turn and gives the input the focus: the request is aborted, which ends the provider's request. What had arrived stays. A tool call it cut off stays in the conversation as "Stopped while …" and is left out of what the model is sent on the next turn.
+- **A turn that ends while "Stop" has the focus** gives it to the input, since "Send" takes the place of "Stop". A focus anywhere outside the composer stays where it is. "Try again" on a failed turn, which leaves the page with its notice, gives the input the focus too.
+- **How a turn ended** is told to a screen reader by a status region nobody sees: "The Assistant answered.", "The Assistant was stopped." or "The Assistant did not answer." It is empty while a turn runs and in an empty conversation, and "New conversation" over a running turn says nothing. A turn that ends with a closing note says nothing here either: the note is a status region of its own. A stream that broke off counts as failed. The reply itself is not a live region, so it is not read out piece by piece as it streams in.
 - **"New conversation"** ends a running turn, empties the conversation and gives the input the focus. It asks nothing.
 
 ### A closing note
