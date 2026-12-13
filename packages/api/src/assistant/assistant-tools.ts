@@ -28,6 +28,8 @@ export function assistantTools(tools: McpToolsService) {
             return outcome.value
           case 'refusal':
             throw new ToolRefusal(JSON.stringify(outcome.value, null, 2))
+          case 'failure':
+            throw new ToolRefusal(outcome.text)
           case 'liquid-error':
             return { render: 'liquid-error', text: outcome.text } satisfies LiquidError
           case 'image':
