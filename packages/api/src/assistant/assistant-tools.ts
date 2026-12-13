@@ -4,7 +4,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 import { pluginToolDefinitions } from '../mcp/plugin-tools.js'
 
-/** What the stream carries for a render; the model is told only that it rendered. */
+/** What the stream carries for a render; the model is told only that it rendered. The browser sends it back as `{ render: 'image' }`, without the image. */
 interface RenderedImage { render: 'image', image: string, mediaType: 'image/png' }
 interface LiquidError { render: 'liquid-error', text: string }
 
@@ -28,6 +28,8 @@ export function assistantTools(tools: McpToolsService) {
             return outcome.value
           case 'refusal':
             throw new ToolRefusal(JSON.stringify(outcome.value, null, 2))
+          case 'failure':
+            throw new ToolRefusal(outcome.text)
           case 'liquid-error':
             return { render: 'liquid-error', text: outcome.text } satisfies LiquidError
           case 'image':

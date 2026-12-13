@@ -14,6 +14,7 @@ import { PluginPreviewDataService } from '../../plugins/services/plugin-preview-
 import { PluginReadsService } from '../../plugins/services/plugin-reads.service.js'
 import { InstanceSettingsService } from '../../settings/instance-settings.service.js'
 import { createHttpTestApp } from '../../test/httpApp.js'
+import { ASSISTANT_CHAT_BODY_BYTES, JSON_BODY_BYTES } from '../../uploads/upload-limits.js'
 import { AssistantController } from '../assistant.controller.js'
 import { AssistantService } from '../assistant.service.js'
 
@@ -160,6 +161,26 @@ describe('the Assistant chat route', () => {
     expect(JSON.stringify(received[2]!.body)).toContain(SENTINEL)
   })
 
+  it('answers an unexpected tool error with a fixed sentence, logs it, and sends neither the provider nor the stream its message', async () => {
+    reads.list.mockRejectedValue(new Error('connect ECONNREFUSED postgres://user:pw@db'))
+    steps = [calls('list-plugins', {}), says('Sorry.')]
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {})
+    const text = await (await chat()).text()
+    expect(text).toContain('failed on the server')
+    expect(text).not.toContain('ECONNREFUSED')
+    expect(JSON.stringify(received[1]!.body)).toContain('failed on the server')
+    expect(JSON.stringify(received[1]!.body)).not.toContain('ECONNREFUSED')
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('ECONNREFUSED'), expect.stringContaining('Error'))
+    logged.mockRestore()
+  })
+
+  it('still answers a refusal in full', async () => {
+    reads.detail.mockRejectedValue(new (await import('@nestjs/common')).NotFoundException('Plugin nope does not exist'))
+    steps = [calls('get-plugin', { id: PLUGIN_ID }), says('Oh.')]
+    await (await chat()).text()
+    expect(JSON.stringify(received[1]!.body)).toContain('does not exist')
+  })
+
   it('streams a render\'s PNG to the admin and tells the model only that it rendered', async () => {
     draftRender.render.mockResolvedValue({ kind: 'image', png: PNG })
     steps = [calls('render-plugin', { id: PLUGIN_ID }), says('Looks good.')]
@@ -185,6 +206,21 @@ describe('the Assistant chat route', () => {
     ]
     await (await chat(conversation)).text()
     expect(JSON.stringify(received[0]!.body)).not.toContain(PNG.toString('base64'))
+  })
+
+  it('accepts a render the browser sends back without its image, and tells the provider that it rendered', async () => {
+    const conversation = [
+      ...user('draw it'),
+      { id: 'a1', role: 'assistant', parts: [{ type: 'tool-render-plugin', toolCallId: 'c1', state: 'output-available', input: { id: PLUGIN_ID }, output: { render: 'image' } }] },
+      { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'ok' }] },
+    ]
+
+    const response = await chat(conversation)
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('hello')
+    const toolResult = received[0]!.body.messages!.find(message => message.role === 'tool')
+    expect(JSON.stringify(toolResult)).toContain('Rendered.')
   })
 
   it('answers a conversation that holds a tool call a stopped turn left without its answer', async () => {
@@ -288,6 +324,25 @@ describe('the Assistant chat route', () => {
     expect((await chat('nope')).status).toBe(400)
     expect((await open.postJson('/api/assistant/chat', {})).status).toBe(400)
     expect(received).toEqual([])
+  })
+
+  describe('the size of a body', () => {
+    const textOf = (bytes: number) => 'x'.repeat(bytes)
+
+    it('accepts a conversation larger than the regular JSON limit', async () => {
+      const response = await chat(user(textOf(JSON_BODY_BYTES * 2)))
+      expect(response.status).toBe(200)
+      expect(await response.text()).toContain('hello')
+    })
+
+    it('answers 413 to a conversation larger than its own limit', async () => {
+      expect((await chat(user(textOf(ASSISTANT_CHAT_BODY_BYTES)))).status).toBe(413)
+      expect(received).toEqual([])
+    })
+
+    it('keeps the connection test at the regular JSON limit', async () => {
+      expect((await open.postJson('/api/assistant/test', { pad: textOf(JSON_BODY_BYTES) })).status).toBe(413)
+    })
   })
 
   it('refuses with a 404 while the Assistant is off, and works with the MCP Server off', async () => {

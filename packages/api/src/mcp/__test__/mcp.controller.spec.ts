@@ -2,6 +2,7 @@ import type { HttpTestApp } from '../../test/httpApp.js'
 import { Buffer } from 'node:buffer'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { Logger } from '@nestjs/common'
 import { CONFIGURATION_REDACTION_SENTINEL as SENTINEL } from 'kuroshiro-shared'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PluginsService } from '../../plugins/plugins.service.js'
@@ -159,6 +160,19 @@ describe('the MCP Server', () => {
     expect(result.isError).toBe(true)
     expect(JSON.parse(textOf(result))).toMatchObject({ statusCode: 400, code: 'validation' })
     expect(plugins.update).not.toHaveBeenCalled()
+    await client.close()
+  })
+
+  it('answers an unexpected error with a fixed sentence and logs the error', async () => {
+    reads.list.mockRejectedValue(new Error('connect ECONNREFUSED postgres://user:pw@db'))
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {})
+    const client = await connect(open)
+    const result = await client.callTool({ name: 'list-plugins', arguments: {} })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toContain('failed on the server')
+    expect(textOf(result)).not.toContain('ECONNREFUSED')
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('ECONNREFUSED'), expect.any(String))
+    logged.mockRestore()
     await client.close()
   })
 

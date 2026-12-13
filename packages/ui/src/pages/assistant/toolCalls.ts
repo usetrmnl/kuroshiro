@@ -56,6 +56,54 @@ export function pluginNamesIn(calls: ToolCallPart[]): Map<string, string> {
   return new Map(named)
 }
 
+/** The conversation as it is posted: without the image of each render, which the API does not read. */
+export function withoutRenderImages(messages: UIMessage[]): UIMessage[] {
+  return messages.map(message => ({
+    ...message,
+    parts: message.parts.map(part => isToolUIPart(part) && renderedImageOf(part)
+      ? { ...part, output: { render: 'image' } } as typeof part
+      : part),
+  }))
+}
+
+interface RenderedImage { base64: string, mediaType: string }
+
+function renderedImageOf(call: ToolCallPart): RenderedImage | undefined {
+  const output = fieldsOf(call.output)
+  const base64 = output.render === 'image' ? textOf(output.image) : undefined
+  return base64 ? { base64, mediaType: textOf(output.mediaType) ?? 'image/png' } : undefined
+}
+
+const addressOf = ({ base64, mediaType }: RenderedImage) => `data:${mediaType};base64,${base64}`
+
+function uncachedAddressOf(call: ToolCallPart) {
+  const image = renderedImageOf(call)
+  return image && addressOf(image)
+}
+
+/**
+ * The address of the image each render answered, built once per tool call and kept for as long as the call holds
+ * that image: an address is megabytes of text, and a conversation tells every one of its calls again with each
+ * streamed chunk.
+ */
+export function keptRenderImages() {
+  const kept = new Map<string, { base64: string, address: string }>()
+  return {
+    of(call: ToolCallPart): string | undefined {
+      const image = renderedImageOf(call)
+      if (!image)
+        return undefined
+      const held = kept.get(call.toolCallId)
+      if (held?.base64 === image.base64)
+        return held.address
+      const address = addressOf(image)
+      kept.set(call.toolCallId, { base64: image.base64, address })
+      return address
+    },
+    forget: () => kept.clear(),
+  }
+}
+
 function stateOf(call: ToolCallPart, output: Fields, turnRunning: boolean): ToolCallStory['state'] {
   if (call.state === 'output-error' || output.render === 'liquid-error')
     return 'failed'
@@ -72,11 +120,12 @@ function pluginOf(tool: string, input: Fields, output: Fields, names: Map<string
 }
 
 /**
- * One tool call as the conversation tells it. `names` is {@link pluginNamesIn} of the whole conversation.
+ * One tool call as the conversation tells it. `names` is {@link pluginNamesIn} of the whole conversation, and
+ * `imageOf` gives a render's image where the conversation keeps them.
  * A call without an answer is running only while its turn is: a turn that was stopped or failed leaves it without one.
  * It says "stopped while", not "did not": the server may have finished what it had begun.
  */
-export function toolCallStory(call: ToolCallPart, names: Map<string, string>, turnRunning: boolean): ToolCallStory {
+export function toolCallStory(call: ToolCallPart, names: Map<string, string>, turnRunning: boolean, imageOf = uncachedAddressOf): ToolCallStory {
   const tool = getToolName(call)
   const input = fieldsOf(call.input)
   const output = fieldsOf(call.output)
@@ -84,9 +133,7 @@ export function toolCallStory(call: ToolCallPart, names: Map<string, string>, tu
   const onAPlugin = ON_A_PLUGIN[tool]
   const wording = onAPlugin ?? (tool === 'list-plugins' ? LISTING : unknownTool(tool))
   const detail = call.errorText ?? (output.render === 'liquid-error' ? textOf(output.text) : undefined)
-  const image = output.render === 'image' && textOf(output.image)
-    ? `data:${textOf(output.mediaType) ?? 'image/png'};base64,${output.image}`
-    : undefined
+  const image = imageOf(call)
   return {
     state,
     words: wording[state],
