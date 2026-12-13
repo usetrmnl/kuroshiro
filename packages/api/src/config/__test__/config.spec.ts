@@ -321,4 +321,13 @@ describe('unknownEnvVarWarnings', () => {
       'KUROSHIRO_API_PORT is set but Kuroshiro does not read it; it is ignored. Use KUROSHIRO_PORT instead',
     ])
   })
+
+  it('treats an Assistant base URL that is not an absolute http or https URL as unset, with a warning', () => {
+    process.env.KUROSHIRO_ASSISTANT_BASE_URL = 'api.openai.com/v1'
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    expect(config().assistant).toMatchObject({ assistantBaseUrl: null, assistantBaseUrlSource: 'default' })
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('KUROSHIRO_ASSISTANT_BASE_URL is not an absolute http or https URL'))
+    warn.mockRestore()
+  })
 })
