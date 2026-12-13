@@ -71,4 +71,12 @@ describe('updateInstanceSettingsDto', () => {
     await expect(rejectedFields(plainToInstance(UpdateInstanceSettingsDto, { alertReminderHours: -1 }))).resolves.toEqual(['alertReminderHours'])
     await expect(rejectedFields(plainToInstance(UpdateInstanceSettingsDto, { alertReminderHours: 1.5 }))).resolves.toEqual(['alertReminderHours'])
   })
+
+  it.each(['http://localhost:11434/v1', 'http://ollama:11434/v1', 'https://api.openai.com/v1', ' https://api.openai.com/v1 ', '', null])('accepts the Assistant base URL %j', async (assistantBaseUrl) => {
+    await expect(rejectedFields(plainToInstance(UpdateInstanceSettingsDto, { assistantBaseUrl }))).resolves.toEqual([])
+  })
+
+  it.each(['api.openai.com/v1', 'ftp://host/v1', 'not-a-url'])('rejects the Assistant base URL %s', async (assistantBaseUrl) => {
+    await expect(rejectedFields(plainToInstance(UpdateInstanceSettingsDto, { assistantBaseUrl }))).resolves.toEqual(['assistantBaseUrl'])
+  })
 })

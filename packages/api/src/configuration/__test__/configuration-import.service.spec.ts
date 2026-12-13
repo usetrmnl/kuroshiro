@@ -582,6 +582,8 @@ describe('configurationImportService', () => {
       ['fetchFailureThreshold', 1.5],
       ['deviceLogRetentionDays', '30'],
       ['firmwareAutoUpdate', 'yes'],
+      ['assistantBaseUrl', 'api.openai.com/v1'],
+      ['assistantBaseUrl', 'ftp://host/v1'],
     ])('refuses %s of %j, naming the key', async (key, value) => {
       const buffer = buildArchive({ settings: { [key]: value } })
 
