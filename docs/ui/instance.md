@@ -103,6 +103,33 @@ While the switch is on and the server has it, two read-only rows follow. They wa
 
 With an admin password set (`adminPasswordSet` in the Instance facts) the configuration carries `"headers": { "Authorization": "Bearer YOUR_ADMIN_PASSWORD" }`. The page never holds the password, so the placeholder is all it can write.
 
+### Assistant
+
+Section heading "Assistant". The three text Settings of the Assistant's provider, decided by [ADR-0081](../adr/0081-an-assistant-in-the-admin-ui-works-on-plugins-through-a-provider-the-admin-configures.md), and the test of the connection they make. Each row saves as it changes, on blur and on Enter, and sends its one key.
+
+A text Setting has no built-in default, so where the others say "Built-in default" these say "Not set". The other two states are worded as everywhere: "From `{VARIABLE}`", and "Set here · Reset to {fallback}", where the fallback is the environment's value or, with none, "unset". Emptying a field that is set here is the same as "Reset": it sends `null`. A field emptied over its fallback takes the fallback back and sends nothing, because there is no saving "nothing" over an environment variable.
+
+| Row | Control | Line under it |
+|---|---|---|
+| Base URL | a text field, placeholder "https://api.openai.com/v1" | "Where a server that speaks OpenAI-compatible chat completions answers, as Kuroshiro's server reaches it: OpenAI, OpenRouter, Ollama, LM Studio and others." |
+| Model | a text field that offers the provider's models as suggestions | "The model's name as the provider knows it. It has to accept tool calling." |
+| API key | a secret field | No key: "Sent to the provider with every request. A server that asks for none needs none." A key: "A key is set. It is never shown again; a new one takes its place." |
+| Connection | the button "Test connection" | "Sends one small chat request to the saved model with a tool offered." |
+
+- **Model suggestions** are what `GET /api/assistant/models` answers, asked once a base URL is in force and again after the base URL or the key was saved. They are a `datalist` on the field: a suggestion never restricts what is typed. A provider with no list, one that refuses and one that cannot be reached all leave a plain field, with no message.
+- **The API key** never reaches the page: the API answers the Redaction Sentinel in its place, which tells the row only that there is one. With a key in force the row shows the stored mark and "Replace"; a key from the environment reads "From `KUROSHIRO_ASSISTANT_API_KEY`", and the fallback of an overridden one is worded "Reset to the environment's key". "Reset" is how a key set here is removed.
+- **Connection** is there once a base URL and a model are in force, since `POST /api/assistant/test` answers `404` until then. Pressing "Test connection" while a field's save is under way waits for that save, so the test is about what was just entered. A Setting saved later takes the result away, because it was about other values.
+
+| Result | At the row's side | Line under it |
+|---|---|---|
+| Running | "Testing, up to a minute" with the loading mark | unchanged |
+| `works` | "It works. {model} answered and accepts tools." | unchanged |
+| `refused` | "The provider refused", in ink at weight 500 with the problem icon | the provider's own words |
+| `noTools` | "{model} answered but rejects tools, so the Assistant cannot use it.", likewise | unchanged |
+| The request failed | "Not tested", likewise | why, as the API client words it |
+
+Under the section, two lines. The first says whether the Assistant is on: "The Assistant is off until a base URL and a model are set." or "The Assistant is on: a base URL and a model are set." There is no switch. The second says what leaves the Instance: "Plugin Templates and the data the Assistant's tools read are sent to this provider: Field Values that are not passwords, and what a Data Source answered. Stored secrets are not."
+
 ### Set where Kuroshiro is started
 
 Read-only. "Read from the environment at start. To change one, change the variable and restart Kuroshiro." Then four rows, each a label, the value and one line under it:

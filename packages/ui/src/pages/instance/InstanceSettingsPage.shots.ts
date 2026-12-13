@@ -1,8 +1,10 @@
 import type { InstanceFacts, InstanceSettingsResponse } from 'kuroshiro-shared'
+import { CONFIGURATION_REDACTION_SENTINEL } from 'kuroshiro-shared'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { api, apiUrl } from '@/testing/api/server'
 import { fakeShellReads, mountApp } from '@/testing/app'
+import { buildAssistantModels } from '@/testing/fixtures/assistant'
 import { buildDeviceDetail, buildDeviceSummary } from '@/testing/fixtures/devices'
 import { buildInstanceFacts, buildInstanceSettings } from '@/testing/fixtures/instance'
 import { expectPageScreenshots } from '@/testing/screenshots'
@@ -44,5 +46,20 @@ describe('instance Settings', () => {
     await expect.element(screen.getByRole('button', { name: 'Copy configuration' })).toBeVisible()
 
     await expectPageScreenshots('instance-settings-mcp-server')
+  })
+
+  it('with the Assistant set up: a base URL from the environment, a model set here and a key', async () => {
+    api.use(http.get(apiUrl('assistant/models'), () => HttpResponse.json(buildAssistantModels())))
+    const screen = await mountSettingsShot(
+      buildInstanceFacts({ version: '0.27.0', assistantEnabled: true }),
+      buildInstanceSettings({
+        assistantBaseUrl: { override: null, value: 'http://ollama:11434/v1', fallbackSource: 'env', fallbackValue: 'http://ollama:11434/v1' },
+        assistantModel: { override: 'llama3.1', value: 'llama3.1', fallbackSource: 'default', fallbackValue: null },
+        assistantApiKey: { override: CONFIGURATION_REDACTION_SENTINEL, value: CONFIGURATION_REDACTION_SENTINEL, fallbackSource: 'default', fallbackValue: null },
+      }),
+    )
+    await expect.element(screen.getByRole('button', { name: 'Test connection' })).toBeVisible()
+
+    await expectPageScreenshots('instance-settings-assistant')
   })
 })

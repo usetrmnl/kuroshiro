@@ -1,8 +1,20 @@
-import type { BooleanSettingKey, InstanceSettingsResponse, SettingKey, UpdateInstanceSettingsInput } from 'kuroshiro-shared'
+import type { InstanceSettingsResponse, UpdateInstanceSettingsInput } from 'kuroshiro-shared'
+import { CONFIGURATION_REDACTION_SENTINEL } from 'kuroshiro-shared'
 import { http, HttpResponse } from 'msw'
 import { words } from '@/pages/devices/__test__/deviceSettingsHarness'
 import { api, apiUrl } from '@/testing/api/server'
 import { buildInstanceSettings } from '@/testing/fixtures/instance'
+
+type SettingName = keyof InstanceSettingsResponse
+type Override = number | boolean | string | null
+
+/** An override as the server keeps and answers it: text is trimmed, empty text is none, and the API key is only ever the Redaction Sentinel. */
+function asAnswered(key: SettingName, override: Override): Override {
+  if (typeof override !== 'string')
+    return override
+  const text = override.trim() || null
+  return key === 'assistantApiKey' && text !== null ? CONFIGURATION_REDACTION_SENTINEL : text
+}
 
 /**
  * Answers the Instance Settings and takes their changes as the server does: a value overrides, `null` falls back.
@@ -17,7 +29,8 @@ export function fakeSettings(initial: InstanceSettingsResponse = buildInstanceSe
     http.patch(apiUrl('settings'), async ({ request }) => {
       const patch = await request.json() as UpdateInstanceSettingsInput
       patches.push(patch)
-      const changed = (Object.entries(patch) as [SettingKey | BooleanSettingKey, number | boolean | null][])
+      const changed = (Object.entries(patch) as [SettingName, Override][])
+        .map(([key, sent]) => [key, asAnswered(key, sent)] as const)
         .map(([key, override]) => [key, { ...settings[key], override, value: override ?? settings[key].fallbackValue }])
       settings = { ...settings, ...Object.fromEntries(changed) }
       const answer = settings

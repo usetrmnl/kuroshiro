@@ -123,9 +123,14 @@ export class AssistantService {
     }
   }
 
-  /** The model names the provider lists at `/models`. A provider with no list, one that refuses and one that cannot be reached all answer none. */
+  /**
+   * The model names the provider lists at `/models`. A provider with no list, one that refuses and one that cannot be reached all answer none.
+   * It asks once a base URL is in force, before there is a model: the list is what the admin picks the model from.
+   */
   async listModels(): Promise<AssistantModelsResponse> {
-    const { baseUrl, apiKey } = await this.requireProvider()
+    const { baseUrl, apiKey } = await this.settings.resolveAssistantProvider()
+    if (!baseUrl)
+      throw new NotFoundException()
     try {
       const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/models`, {
         headers: { Accept: 'application/json', ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },

@@ -4,10 +4,10 @@ import Button from '@/components/Button.vue'
 
 defineProps<{
   /** The Setting as it is in force. */
-  setting: InstanceSettingValue<number> | InstanceSettingValue<boolean>
+  setting: InstanceSettingValue<number> | InstanceSettingValue<boolean> | InstanceSettingValue<string | null>
   /** The environment variable the Setting falls back to. */
   variable: string
-  /** The fallback as the row says its value: "20", "On". */
+  /** The fallback as the row says its value: "20", "On", or "unset" for a text Setting with nothing to fall back to. */
   fallback: string
 }>()
 
@@ -25,6 +25,9 @@ defineEmits<{
   </template>
   <template v-else-if="setting.fallbackSource === 'env'">
     From <code class="variable">{{ variable }}</code>
+  </template>
+  <template v-else-if="setting.fallbackValue === null">
+    Not set
   </template>
   <template v-else>
     Built-in default

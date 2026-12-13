@@ -174,11 +174,23 @@ describe('the Assistant routes', () => {
   })
 
   describe('while the Assistant is off', () => {
-    it.each([{ baseUrl: null }, { model: null }])('refuses both routes with a 404 when %o is not in force', async (missing) => {
-      configured = { ...configured, ...missing }
+    it('refuses both routes with a 404 when no base URL is in force', async () => {
+      configured = { ...configured, baseUrl: null }
       expect((await open.request('/api/assistant/models')).status).toBe(404)
       expect((await test()).status).toBe(404)
       expect(received).toEqual([])
+    })
+
+    it('refuses the test with a 404 when no model is in force, and still answers the models to pick one from', async () => {
+      configured = { ...configured, model: null }
+      handle = (_request, response) => response.end(JSON.stringify({ data: [{ id: 'llama3' }] }))
+
+      expect((await test()).status).toBe(404)
+      const models = await open.request('/api/assistant/models')
+
+      expect(models.status).toBe(200)
+      expect(await models.json()).toEqual({ models: ['llama3'] })
+      expect(received.map(({ method, url }) => `${method} ${url}`)).toEqual(['GET /v1/models'])
     })
   })
 

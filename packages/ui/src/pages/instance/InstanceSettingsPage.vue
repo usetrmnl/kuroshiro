@@ -9,6 +9,7 @@ import { useLoad } from '@/patterns/useLoad'
 import WashBar from '@/patterns/WashBar.vue'
 import { useInstanceFacts } from '@/reads/sharedReads'
 import { ALERTS_PATH } from '@/shell/barEntries'
+import AssistantSettings from './AssistantSettings.vue'
 import InstancePageHeading from './InstancePageHeading.vue'
 import { FIRMWARE_PATH, HOUSEKEEPING_PATH } from './instancePaths'
 import InstanceSection from './InstanceSection.vue'
@@ -124,6 +125,10 @@ const SKELETON_ROW_WIDTHS = ['30%', '26%', '34%', '22%']
 
         <InstanceSection id="mcp-server" title="MCP Server">
           <McpServerRow :setting="data.settings.mcpEnabled" :server-url="data.facts.serverUrl" :admin-password-set="data.facts.adminPasswordSet" />
+        </InstanceSection>
+
+        <InstanceSection id="assistant" title="Assistant">
+          <AssistantSettings :settings="data.settings" />
         </InstanceSection>
 
         <InstanceSection id="fixed" title="Set where Kuroshiro is started">

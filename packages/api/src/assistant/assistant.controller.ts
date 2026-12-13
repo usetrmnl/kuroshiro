@@ -3,7 +3,7 @@ import type { AssistantModelsResponse, AssistantTestResponse } from 'kuroshiro-s
 import { Body, Controller, Get, HttpCode, Post, Res } from '@nestjs/common'
 import { AssistantService } from './assistant.service.js'
 
-/** The Assistant's provider checks (ADR-0081): both work on the saved Settings, so the key never travels back from the browser, and both answer 404 while the Assistant is off. */
+/** The Assistant's provider checks (ADR-0081): both work on the saved Settings, so the key never travels back from the browser. The test answers 404 while the Assistant is off, the model suggestions until a base URL is in force. */
 @Controller('assistant')
 export class AssistantController {
   constructor(private readonly assistant: AssistantService) {}
