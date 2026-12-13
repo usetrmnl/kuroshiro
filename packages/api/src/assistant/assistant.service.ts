@@ -17,6 +17,11 @@ import { assistantTools } from './assistant-tools.js'
 
 const REQUEST_TIMEOUT_MS = 30_000
 const MODELS_TIMEOUT_MS = 10_000
+/** What differs for the Assistant: its model is told that a render happened, never shown the image (ADR-0081). */
+export const ASSISTANT_INSTRUCTIONS_ADDENDUM = `In this conversation a render answers with either the Liquid error or that it rendered. The image is shown to the admin; it is not shown to you.
+So render to catch a Liquid error. After a render that worked, ask the admin how it looks instead of judging the layout yourself or rendering again unprompted.
+A change is saved the moment you make it, without the admin confirming it, so say what you changed.`
+
 /** How long a step waits for the provider's first answer before the turn ends (a slow local model may need a while to load). */
 export const ASSISTANT_FIRST_ANSWER_TIMEOUT_MS = 120_000
 /** A comment sent this often keeps a proxy's idle timeout from cutting a stream that has nothing to say yet. */
@@ -160,7 +165,7 @@ export class AssistantService {
     })
     const result = streamText({
       model: createAssistantProvider(provider, fetchWithAnswerTimeout(this.firstAnswerTimeoutMs, this.requester()))(provider.model),
-      system: PLUGIN_TOOL_INSTRUCTIONS,
+      system: `${PLUGIN_TOOL_INSTRUCTIONS}\n\n${ASSISTANT_INSTRUCTIONS_ADDENDUM}`,
       // A turn the admin stopped, or one that failed, leaves a tool call without its answer in the conversation the browser sends back.
       messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
       tools,

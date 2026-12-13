@@ -19,7 +19,7 @@ ADR-0080 gave Kuroshiro an MCP Server and ruled out a chat of its own: the admin
 - **A render is shown to the admin, described to the model.** The PNG `render-plugin` answers appears in the conversation; the model is told that it rendered, or given the Liquid error. Image input in a tool result is unreliable across compatible servers, and many local models cannot see.
 - **A turn streams.** Text arrives as the model writes it, with an event per tool call.
 - **Built on the AI SDK on both sides**: `ai` and `@ai-sdk/openai-compatible` in the API, `@ai-sdk/vue` in the admin UI. The stream is the AI SDK's UI message protocol, not types in `packages/shared`: the one exception to ADR-0033, because both ends of that stream are the library's.
-- **The system prompt is the MCP Server's instructions.** There is no prompt for the admin to edit.
+- **The system prompt is the MCP Server's instructions, followed by a short addendum for what differs in the Assistant:** the model does not see a render. There is still no prompt for the admin to edit.
 - **A turn stops after twenty tool-call steps**, and the admin can stop one sooner. Tokens and cost are not counted: the provider's own dashboard shows the spend.
 - **Replies are rendered as Markdown**, sanitised.
 - **An empty conversation says what the Assistant can do** and offers a few example prompts that fill the input.
@@ -43,6 +43,7 @@ ADR-0080 gave Kuroshiro an MCP Server and ruled out a chat of its own: the admin
 - Instance Settings holds text for the first time, and a secret among it.
 - Whatever the tools read goes to the provider: Templates, Field Values that are not passwords, and what `preview-plugin-data` fetched from a Data Source. With a hosted provider that is a third party.
 - A model can overwrite a hand-tuned Plugin and there is no undo. `update-plugin`'s whole-set rule for Data Sources applies: one the model leaves out is deleted.
+- The Assistant and the MCP Server no longer read exactly the same instructions.
 - The model does not see the layout it produced. The admin is the one who says the title is cut off.
 - The admin pays for every turn and Kuroshiro shows no count. The step cap is the only brake.
 - A render in a conversation starts the shared browser and competes with scheduled renders, as one over MCP does.

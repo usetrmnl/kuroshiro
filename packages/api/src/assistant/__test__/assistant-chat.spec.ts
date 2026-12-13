@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config'
 import { CONFIGURATION_REDACTION_SENTINEL as SENTINEL } from 'kuroshiro-shared'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { McpToolsService } from '../../mcp/mcp-tools.service.js'
+import { PLUGIN_TOOL_INSTRUCTIONS } from '../../mcp/plugin-tools.js'
 import { PluginsService } from '../../plugins/plugins.service.js'
 import { PluginDraftRenderService } from '../../plugins/services/plugin-draft-render.service.js'
 import { PluginPreviewDataService } from '../../plugins/services/plugin-preview-data.service.js'
@@ -16,7 +17,7 @@ import { InstanceSettingsService } from '../../settings/instance-settings.servic
 import { createHttpTestApp } from '../../test/httpApp.js'
 import { ASSISTANT_CHAT_BODY_BYTES, JSON_BODY_BYTES } from '../../uploads/upload-limits.js'
 import { AssistantController } from '../assistant.controller.js'
-import { AssistantService } from '../assistant.service.js'
+import { ASSISTANT_INSTRUCTIONS_ADDENDUM, AssistantService } from '../assistant.service.js'
 
 const PASSWORD = 'correct horse'
 const PLUGIN_ID = '5b0c1c4e-2b0e-4d0e-9c53-0d8d6f3a8b11'
@@ -130,7 +131,10 @@ describe('the Assistant chat route', () => {
     const [request] = received
     expect(request!.url).toBe('/v1/chat/completions')
     expect(request!.body.messages![0]).toMatchObject({ role: 'system' })
-    expect(String(request!.body.messages![0]!.content)).toContain('Kuroshiro is a self-hosted server')
+    const system = String(request!.body.messages![0]!.content)
+    expect(system.startsWith(PLUGIN_TOOL_INSTRUCTIONS)).toBe(true)
+    expect(system.slice(PLUGIN_TOOL_INSTRUCTIONS.length)).toBe(`\n\n${ASSISTANT_INSTRUCTIONS_ADDENDUM}`)
+    expect(ASSISTANT_INSTRUCTIONS_ADDENDUM).toContain('not shown to you')
     expect((request!.body.tools as Array<{ function: { name: string } }>).map(tool => tool.function.name).sort())
       .toEqual(['create-plugin', 'get-plugin', 'list-plugins', 'preview-plugin-data', 'render-plugin', 'update-plugin'])
   })
