@@ -140,6 +140,15 @@ describe('the Assistant routes', () => {
       expect(await (await test()).json()).toEqual({ result: 'refused', message: 'Incorrect API key provided' })
     })
 
+    it('does not mistake a rate limit or a server fault for a model that rejects tools, and asks once', async () => {
+      for (const status of [429, 500]) {
+        received = []
+        handle = (_request, response) => refuse(response, status, 'try later')
+        expect(await (await test()).json()).toEqual({ result: 'refused', message: 'try later' })
+        expect(received).toHaveLength(1)
+      }
+    })
+
     it('says the provider refused when it answers with something that is not an error object', async () => {
       handle = (_request, response) => {
         response.statusCode = 502

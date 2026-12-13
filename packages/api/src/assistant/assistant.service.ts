@@ -48,9 +48,9 @@ function parseProviderError(body: string | undefined): string | null {
   }
 }
 
-/** An HTTP refusal of the request itself, as against a provider that did not answer at all. */
-function isHttpRefusal(error: unknown): boolean {
-  return APICallError.isInstance(error) && error.statusCode !== undefined
+/** A refusal of the request's own content (400, 404, 422), the kind a model without tools answers; a bad key, a rate limit, a server fault or no answer at all is not worth asking again without the tool. */
+function isRequestRefusal(error: unknown): boolean {
+  return APICallError.isInstance(error) && [400, 404, 422].includes(error.statusCode ?? 0)
 }
 
 const connectionTestTool = tool({
@@ -76,6 +76,7 @@ export class AssistantService {
     try {
       const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/models`, {
         headers: { Accept: 'application/json', ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
+        redirect: 'manual',
         signal: AbortSignal.timeout(MODELS_TIMEOUT_MS),
       })
       if (!response.ok)
@@ -89,14 +90,14 @@ export class AssistantService {
 
   /**
    * One small chat completion to the saved model with one tool offered (ADR-0081). The model need not call the tool: the request has to be accepted.
-   * A provider that refuses the request with the tool is asked again without it, to tell a model that rejects tools from a provider that refuses anything.
+   * A provider that refuses the request's content with the tool is asked again without it, to tell a model that rejects tools from a provider that refuses anything.
    */
   async testConnection(): Promise<AssistantTestResponse> {
     const provider = await this.requireProvider()
     const withTool = await this.attempt(provider, true)
     if (withTool === null)
       return { result: 'works' }
-    if (!isHttpRefusal(withTool))
+    if (!isRequestRefusal(withTool))
       return { result: 'refused', message: refusalText(withTool) }
     const withoutTool = await this.attempt(provider, false)
     return withoutTool === null ? { result: 'noTools' } : { result: 'refused', message: refusalText(withoutTool) }

@@ -4,7 +4,7 @@
 
 ## Where the types live
 
-`packages/shared/src/api/`, one file per resource group: `devices.ts`, `screens.ts`, `plugins.ts`, `alerts.ts`, `instance.ts`, `firmware.ts`, `device-models.ts`, `configuration.ts`, `maintenance.ts`, `errors.ts`. Create a file when its first type lands and add it to `packages/shared/src/index.ts`; there are no subpath exports, so everything is imported from `kuroshiro-shared`. Constants both sides validate against (bounds, patterns, layouts, error codes) sit beside the types.
+`packages/shared/src/api/`, one file per resource group: `devices.ts`, `screens.ts`, `plugins.ts`, `alerts.ts`, `assistant.ts`, `instance.ts`, `firmware.ts`, `device-models.ts`, `configuration.ts`, `maintenance.ts`, `errors.ts`. Create a file when its first type lands and add it to `packages/shared/src/index.ts`; there are no subpath exports, so everything is imported from `kuroshiro-shared`. Constants both sides validate against (bounds, patterns, layouts, error codes) sit beside the types.
 
 ## Shape rules for a read model
 
