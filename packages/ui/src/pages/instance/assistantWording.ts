@@ -16,7 +16,7 @@ export function assistantNote(on: boolean) {
     : 'The Assistant is off until a base URL and a model are set.'
 }
 
-export const WHAT_LEAVES_THE_INSTANCE = 'Plugin Templates and the data the Assistant\'s tools read are sent to this provider: Field Values that are not passwords, and what a Data Source answered. Stored secrets are not.'
+export const WHAT_LEAVES_THE_INSTANCE = 'Plugin Templates and the data the Assistant\'s tools read are sent to this provider: Field Values that are not passwords, and what a Data Source answered. Data Source header values, password Field Values and the Webhook Token are hidden. A secret written into a Data Source\'s URL or body is sent.'
 
 /** What "Reset to" names when a text Setting has nothing to fall back to. */
 export const UNSET = 'unset'

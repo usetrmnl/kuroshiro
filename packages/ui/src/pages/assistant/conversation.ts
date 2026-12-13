@@ -1,23 +1,44 @@
 import type { UIMessage } from 'ai'
 import type { App } from 'vue'
+import type { TurnEnding } from './turnEnding'
 import { useChat } from '@ai-sdk/vue'
 import { DefaultChatTransport } from 'ai'
-import { computed, effectScope, getCurrentInstance } from 'vue'
+import { computed, effectScope, getCurrentInstance, ref, shallowRef } from 'vue'
 import { streamAssistantTurn } from '@/api/assistant'
+import { useInstanceFacts } from '@/reads/sharedReads'
+import { endingOf, failureOf, saysAssistantIsOff } from './turnEnding'
 
-function startConversation() {
+function startConversation(rereadInstanceFacts: () => void) {
+  const ending = shallowRef<TurnEnding>({})
   const chat = useChat<UIMessage>({
     transport: new DefaultChatTransport({ fetch: (_address, init) => streamAssistantTurn(init ?? {}) }),
+    onFinish({ message, finishReason, isAbort, isError }) {
+      ending.value = isAbort || isError ? {} : endingOf(message, finishReason)
+    },
+    onError(error) {
+      if (saysAssistantIsOff(error))
+        rereadInstanceFacts()
+    },
   })
   const running = computed(() => chat.status.value === 'submitted' || chat.status.value === 'streaming')
 
+  function forgetEnding() {
+    ending.value = {}
+    chat.clearError()
+  }
+
   return {
     messages: chat.messages,
+    /** What is typed and not yet sent. */
+    draft: ref(''),
     /** A turn is under way: sent and not yet answered, or being answered. */
     running,
-    /** Why the last turn ended without an answer, in the provider's or the API client's words. */
-    failure: computed(() => chat.error.value?.message),
+    /** Why the last turn ended without an answer, and what may put it right. */
+    failure: computed(() => chat.error.value ? failureOf(chat.error.value) : ending.value.failure),
+    /** What there is to say under a turn that ended by itself and left no reply to read. */
+    closingNote: computed(() => ending.value.note),
     send(text: string) {
+      forgetEnding()
       void chat.sendMessage({ text })
     },
     stop() {
@@ -25,12 +46,12 @@ function startConversation() {
     },
     /** Asks again for the answer the last turn did not get. */
     retry() {
-      chat.clearError()
+      forgetEnding()
       void chat.regenerate()
     },
     async startOver() {
       await chat.stop()
-      chat.clearError()
+      forgetEnding()
       chat.messages.value = []
     },
   }
@@ -39,9 +60,9 @@ function startConversation() {
 export type Conversation = ReturnType<typeof startConversation>
 
 /*
-The conversation belongs to the app, not to the page: it is still there after a visit to a Plugin, and a
-turn that was under way goes on meanwhile. It is kept by app so that this module, and the AI SDK with it,
-is fetched with the Assistant page and not with the shell.
+The conversation belongs to the app, not to the page: it is still there after a visit to a Plugin, with what was
+typed and not sent, and a turn that was under way goes on meanwhile. It is kept by app so that this module,
+and the AI SDK with it, is fetched with the Assistant page and not with the shell.
 */
 const conversations = new WeakMap<App, Conversation>()
 
@@ -53,8 +74,9 @@ export function useConversation(): Conversation {
   const held = conversations.get(app)
   if (held)
     return held
+  const facts = useInstanceFacts()
   const scope = effectScope(true)
-  const conversation = scope.run(startConversation)!
+  const conversation = scope.run(() => startConversation(() => void facts.reload()))!
   conversations.set(app, conversation)
   app.onUnmount(() => {
     conversation.stop()

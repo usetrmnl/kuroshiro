@@ -29,6 +29,13 @@ describe('renderMarkdown', () => {
     expect(reply.querySelector('a')?.getAttribute('href') ?? '').not.toContain('javascript')
   })
 
+  it('drops the data and ARIA attributes a model writes', () => {
+    const reply = rendered('<p aria-hidden="true" aria-label="Saved" data-state="done">Hi</p> <a href="https://example.com" aria-label="Kuroshiro" data-to="x">there</a>')
+    const attributes = [...reply.querySelectorAll('*')].flatMap(element => element.getAttributeNames())
+    expect(attributes.filter(name => name.startsWith('aria-') || name.startsWith('data-'))).toEqual([])
+    expect(reply.textContent).toContain('Hi')
+  })
+
   it('fetches no image the model names', () => {
     const reply = rendered('![chart](https://example.com/leak.png?data=secret) <img src="https://example.com/x.png">')
     expect(reply.querySelector('img')).toBeNull()
