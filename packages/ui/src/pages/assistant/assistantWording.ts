@@ -1,3 +1,4 @@
+import type { TurnOutcome } from './conversation'
 import { ASSISTANT_STEP_LIMIT } from 'kuroshiro-shared'
 
 /** What an empty conversation offers. Pressing one fills the input; nothing is sent until the admin sends it. */
@@ -20,3 +21,10 @@ export const ANSWER_BROKE_OFF = 'The answer broke off before it was finished.'
 export const ASSISTANT_TURNED_OFF = 'The Assistant has been turned off.'
 
 export const CONVERSATION_TOO_LARGE = 'The conversation has grown too large to send.'
+
+/** What a screen reader is told when a turn ends: the reply itself is not read out as it streams in. */
+export const TURN_ENDED: Record<TurnOutcome, string> = {
+  answered: 'The Assistant answered.',
+  stopped: 'The Assistant was stopped.',
+  failed: 'The Assistant did not answer.',
+}

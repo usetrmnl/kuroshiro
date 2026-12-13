@@ -9,8 +9,12 @@ import { useInstanceFacts } from '@/reads/sharedReads'
 import { keptRenderImages, withoutRenderImages } from './toolCalls'
 import { endingOf, failureOf, saysAssistantIsOff } from './turnEnding'
 
+export type TurnOutcome = 'answered' | 'stopped' | 'failed'
+
 function startConversation(rereadInstanceFacts: () => void) {
   const ending = shallowRef<TurnEnding>({})
+  const lastOutcome = ref<TurnOutcome>()
+  const startingOver = ref(false)
   const chat = useChat<UIMessage>({
     transport: new DefaultChatTransport({
       fetch: (_address, init) => streamAssistantTurn(init ?? {}),
@@ -18,6 +22,7 @@ function startConversation(rereadInstanceFacts: () => void) {
     }),
     onFinish({ message, finishReason, isAbort, isError }) {
       ending.value = isAbort || isError ? {} : endingOf(message, finishReason)
+      lastOutcome.value = isAbort ? 'stopped' : isError || ending.value.failure ? 'failed' : 'answered'
     },
     onError(error) {
       if (saysAssistantIsOff(error))
@@ -44,6 +49,11 @@ function startConversation(rereadInstanceFacts: () => void) {
     failure: computed(() => chat.error.value ? failureOf(chat.error.value) : ending.value.failure),
     /** What there is to say under a turn that ended by itself and left no reply to read. */
     closingNote: computed(() => ending.value.note),
+    /**
+     * How the last turn ended, for a screen reader. Nothing while a turn runs, in a conversation that holds no message
+     * and while it is started over, and nothing for a turn whose closing note already says it.
+     */
+    outcome: computed(() => (running.value || startingOver.value || ending.value.note || chat.messages.value.length === 0 ? undefined : lastOutcome.value)),
     send(text: string) {
       forgetEnding()
       void chat.sendMessage({ text })
@@ -57,10 +67,12 @@ function startConversation(rereadInstanceFacts: () => void) {
       void chat.regenerate()
     },
     async startOver() {
+      startingOver.value = true
       await chat.stop()
       forgetEnding()
       chat.messages.value = []
       renderImages.forget()
+      startingOver.value = false
     },
   }
 }
