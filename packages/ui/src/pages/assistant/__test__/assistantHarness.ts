@@ -140,6 +140,11 @@ const words = (element: Element) => element.textContent?.replace(/\s+/g, ' ').tr
 
 const conversation = (screen: AssistantScreen) => screen.getByRole('region', { name: 'Conversation' }).element()
 
+/** The status region that says how the last turn ended, which is in the page before it says anything. */
+export const turnEnded = (screen: AssistantScreen) => screen.container.querySelector('.turn-ended')!
+
+export const announced = (screen: AssistantScreen) => words(turnEnded(screen))
+
 /** Types a message and sends it with Enter: a shot reaches its state without a click. */
 export async function askByKeyboard(screen: AssistantScreen, text: string) {
   await input(screen).fill(text)
