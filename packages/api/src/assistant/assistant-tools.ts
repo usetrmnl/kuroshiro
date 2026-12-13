@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { pluginToolDefinitions } from '../mcp/plugin-tools.js'
 
 /** What the stream carries for a render; the model is told only that it rendered. */
-interface RenderedImage { image: string, mediaType: 'image/png' }
+interface RenderedImage { render: 'image', image: string, mediaType: 'image/png' }
+interface LiquidError { render: 'liquid-error', text: string }
 
 /** A refusal reaches the model and the admin as the tool's error text. */
 class ToolRefusal extends Error {}
@@ -28,15 +29,16 @@ export function assistantTools(tools: McpToolsService) {
           case 'refusal':
             throw new ToolRefusal(JSON.stringify(outcome.value, null, 2))
           case 'liquid-error':
-            return { liquidError: outcome.text }
+            return { render: 'liquid-error', text: outcome.text } satisfies LiquidError
           case 'image':
-            return { image: outcome.png.toString('base64'), mediaType: 'image/png' } satisfies RenderedImage
+            return { render: 'image', image: outcome.png.toString('base64'), mediaType: 'image/png' } satisfies RenderedImage
         }
       },
       toModelOutput({ output }) {
-        if (output && typeof output === 'object' && 'liquidError' in output)
-          return { type: 'error-text', value: String(output.liquidError) }
-        if (output && typeof output === 'object' && 'image' in output && 'mediaType' in output)
+        const render = (output as { render?: unknown } | null)?.render
+        if (render === 'liquid-error')
+          return { type: 'error-text', value: (output as LiquidError).text }
+        if (render === 'image')
           return { type: 'text', value: 'Rendered. The image is shown to the admin; it is not shown to you.' }
         return { type: 'json', value: output as never }
       },

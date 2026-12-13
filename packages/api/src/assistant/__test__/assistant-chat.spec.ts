@@ -176,7 +176,7 @@ describe('the Assistant chat route', () => {
   it('keeps a render out of the provider\'s hands on the next turn too, when the browser sends the conversation back', async () => {
     const conversation = [
       ...user('draw it'),
-      { id: 'a1', role: 'assistant', parts: [{ type: 'tool-render-plugin', toolCallId: 'c1', state: 'output-available', input: { id: PLUGIN_ID }, output: { image: PNG.toString('base64'), mediaType: 'image/png' } }] },
+      { id: 'a1', role: 'assistant', parts: [{ type: 'tool-render-plugin', toolCallId: 'c1', state: 'output-available', input: { id: PLUGIN_ID }, output: { render: 'image', image: PNG.toString('base64'), mediaType: 'image/png' } }] },
       { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'ok' }] },
     ]
     await (await chat(conversation)).text()
