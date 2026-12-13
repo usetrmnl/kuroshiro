@@ -1,6 +1,7 @@
 import type { Buffer } from 'node:buffer'
 import type { DraftRender } from '../plugins/services/plugin-draft-render.service.js'
 import type { McpToolsService } from './mcp-tools.service.js'
+import { Logger } from '@nestjs/common'
 import { DATA_SOURCE_METHODS, DATA_SOURCE_MODES, MERGE_STRATEGIES, PLUGIN_KINDS, REFRESH_INTERVAL_BOUNDS, TEMPLATE_SIZES } from 'kuroshiro-shared'
 import { z } from 'zod'
 import { toApiError } from '../errors/api-exception.filter.js'
@@ -54,6 +55,8 @@ export type ToolOutcome
   = | { kind: 'json', value: unknown }
     /** A refusal the admin API would answer with its error envelope. */
     | { kind: 'refusal', value: unknown }
+    /** An unexpected error: only a fixed sentence leaves the server; the error itself is in the log. */
+    | { kind: 'failure', text: string }
     | { kind: 'image', png: Buffer }
     | { kind: 'liquid-error', text: string }
 
@@ -76,11 +79,20 @@ async function run(work: () => Promise<unknown>): Promise<ToolOutcome> {
   }
 }
 
-/** A refusal the admin API would answer with its error envelope, as an outcome the model can read and act on. */
+const TOOL_FAILURE_TEXT = 'The tool failed on the server. Nothing more is known to you; the cause is in the server log.'
+
+const logger = new Logger('PluginTools')
+
+/**
+ * A refusal the admin API would answer with its error envelope, as an outcome the model can read and act on.
+ * Anything else may carry a connection string or a path: it is logged and answered as a fixed sentence.
+ */
 function refusal(error: unknown): ToolOutcome {
   const apiError = toApiError(error)
-  if (!apiError)
-    throw error
+  if (!apiError) {
+    logger.error(`A tool failed: ${error instanceof Error ? error.message : String(error)}`, error instanceof Error ? error.stack : undefined)
+    return { kind: 'failure', text: TOOL_FAILURE_TEXT }
+  }
   return { kind: 'refusal', value: apiError }
 }
 
