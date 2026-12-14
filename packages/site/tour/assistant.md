@@ -2,6 +2,11 @@
 
 A chat page in the admin UI where a language model you configure works on your Plugins: ask for one, watch it being created, rendered and fixed, and open it from the conversation. It uses the six tools of the [MCP Server](./mcp-server) and is for the admin who runs no MCP client. Nothing of it shows until a provider is configured ([ADR-0081](https://github.com/usetrmnl/kuroshiro/blob/main/docs/adr/0081-an-assistant-in-the-admin-ui-works-on-plugins-through-a-provider-the-admin-configures.md)).
 
+<figure class="themed-shot">
+  <video controls muted playsinline preload="none" :poster="withBase('/videos/assistant-demo.png')" :src="withBase('/videos/assistant-demo.mp4')" />
+  <figcaption>The Assistant creates a Poll Plugin and changes it on request. Recorded in real time, with <code>deepseek-flash-latest</code> through OpenRouter as the model.</figcaption>
+</figure>
+
 ## Configure a provider
 
 Under **Instance → Instance Settings → Assistant**, enter a base URL, a model and, where the provider asks for one, an API key. Any server that speaks OpenAI-compatible chat completions with tool calling works:
@@ -50,3 +55,7 @@ Data Source header values, password Field Values and the Webhook Token are redac
 :::
 
 Behind a reverse proxy that buffers responses, a reply arrives all at once instead of as it is written. Turn buffering off for `/api/assistant/chat`.
+
+<script setup>
+import { withBase } from 'vitepress'
+</script>

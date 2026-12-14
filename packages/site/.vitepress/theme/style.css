@@ -92,7 +92,8 @@
   margin: 24px 0;
 }
 
-.themed-shot img {
+.themed-shot img,
+.themed-shot video {
   width: 100%;
   border: 1px solid var(--vp-c-divider);
   border-radius: 3px;

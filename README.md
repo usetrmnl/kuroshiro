@@ -162,6 +162,13 @@ A Plugin: its Template with a live preview, Data Sources and source Recipe
   </picture>
 </p>
 
+The Assistant creating a Poll Plugin and changing it on request ([watch the 45-second recording](https://usetrmnl.github.io/kuroshiro/tour/assistant), made in real time with `deepseek-flash-latest` through OpenRouter)
+<p align="center">
+  <a href="https://usetrmnl.github.io/kuroshiro/tour/assistant">
+    <img src="packages/site/public/videos/assistant-demo.png" alt="The Assistant page: a conversation in which the Assistant has changed and rendered a weather Plugin" />
+  </a>
+</p>
+
 The Alerts page
 <p align="center">
   <picture>
