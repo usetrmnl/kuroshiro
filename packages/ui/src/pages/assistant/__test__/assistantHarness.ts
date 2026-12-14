@@ -130,10 +130,28 @@ export async function mountAssistant() {
 
 export const input = (screen: AssistantScreen) => screen.getByRole('textbox', { name: 'Message to the Assistant' })
 
+let turnsThatArrived = 0
+
+api.events.on('request:start', ({ request }) => {
+  if (request.method === 'POST' && request.url === apiUrl('assistant/chat'))
+    turnsThatArrived += 1
+})
+
+/**
+ * Sends a turn and waits until its request has reached the faked API. The page shows a turn as running before the
+ * request is there, and one still on its way when its test ends is answered by the next test's fake, which then has
+ * one answer fewer for its own turn.
+ */
+async function sendTurn(send: () => Promise<void>) {
+  const before = turnsThatArrived
+  await send()
+  await expect.poll(() => turnsThatArrived).toBeGreaterThan(before)
+}
+
 /** Types a message and sends it with the button. */
 export async function ask(screen: AssistantScreen, text: string) {
   await input(screen).fill(text)
-  await screen.getByRole('button', { name: 'Send' }).click()
+  await sendTurn(() => screen.getByRole('button', { name: 'Send' }).click())
 }
 
 const words = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? ''
@@ -148,7 +166,7 @@ export const announced = (screen: AssistantScreen) => words(turnEnded(screen))
 /** Types a message and sends it with Enter: a shot reaches its state without a click. */
 export async function askByKeyboard(screen: AssistantScreen, text: string) {
   await input(screen).fill(text)
-  await userEvent.keyboard('{Enter}')
+  await sendTurn(() => userEvent.keyboard('{Enter}'))
 }
 
 /** The conversation as it reads: who spoke, then each thing the message holds, white space collapsed. */
