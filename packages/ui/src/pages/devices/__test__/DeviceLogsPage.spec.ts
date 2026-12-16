@@ -6,6 +6,7 @@ import { mountApp } from '@/testing/app'
 import { buildDeviceLogEntry } from '@/testing/fixtures/devices'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { elementsInSealColour } from '@/testing/sealColour'
+import { resetViewport, resizeTo } from '@/testing/viewport'
 import { logTime } from '../deviceLogWording'
 import { ENTRIES, fakeKitchenLog, quietPolls } from './deviceLogHarness'
 
@@ -110,6 +111,24 @@ describe('reading a Device Log', () => {
 
     await expectAccessible()
     await expectNoHorizontalOverflow()
+  })
+
+  it('gives a message the whole width of the row on a phone and still opens the entry from it', async () => {
+    fakeKitchenLog()
+    const screen = await mountLogs()
+    await resizeTo(390, 844)
+    try {
+      const message = screen.getByText('image download failed', { exact: false })
+      expect(message.element().getBoundingClientRect().width).toBeGreaterThanOrEqual(300)
+
+      await message.click()
+      await expect.element(screen.getByText('src/display.cpp:171')).toBeVisible()
+      await expectAccessible()
+      await expectNoHorizontalOverflow()
+    }
+    finally {
+      await resetViewport()
+    }
   })
 })
 
