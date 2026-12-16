@@ -65,6 +65,24 @@ import TextInput from './TextInput.vue'
         </LibraryRow>
       </ul>
     </Specimen>
+    <Specimen caption="with a long end" wide>
+      <ul class="stretch">
+        <LibraryRow name="TRMNL X">
+          Fits TRMNL X · 1872 × 1404
+          <template #end>
+            Living room window sill display (north side) and Reception
+          </template>
+        </LibraryRow>
+        <LibraryRow name="Soft red">
+          Black, white and red
+          <template #end>
+            Living room window sill display (north side) and Reception
+            <Button>Edit</Button>
+            <Button>Delete</Button>
+          </template>
+        </LibraryRow>
+      </ul>
+    </Specimen>
   </SpecimenRow>
 </template>
 
