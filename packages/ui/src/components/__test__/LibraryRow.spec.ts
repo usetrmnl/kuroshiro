@@ -72,6 +72,28 @@ describe('library row', () => {
     }
   })
 
+  it.each([320, 390])('keeps its name on one line and does not scroll sideways at %i px when the end is long', async (width) => {
+    const long = 'Living room window sill display (north side) and Reception'
+    const screen = await mount(LibraryRow, {
+      props: { name: 'TRMNL X' },
+      slots: { default: 'Fits TRMNL X', end: long },
+    })
+    const rect = (text: string) => screen.getByText(text).element().getBoundingClientRect()
+
+    await resizeTo(width)
+    try {
+      const name = rect('TRMNL X')
+      const end = screen.getByText(long).element()
+      expect(name.height).toBeLessThan(Number.parseFloat(getComputedStyle(end).lineHeight) * 1.5)
+      expect(end.getBoundingClientRect().top).toBeGreaterThanOrEqual(name.bottom - 1)
+      expect(end.getBoundingClientRect().left).toBeLessThanOrEqual(name.left + 1)
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth)
+    }
+    finally {
+      await resetViewport()
+    }
+  })
+
   it('is accessible and does not overflow in every state', async () => {
     await mount(LibraryRowGallery)
 
