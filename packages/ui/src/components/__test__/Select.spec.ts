@@ -201,6 +201,43 @@ describe('select', () => {
       await expect.element(input).toHaveValue('TRMNL OG')
     })
 
+    it('replaces the label with what is typed, filters, and puts the label back on Escape', async () => {
+      const { screen, input } = await mountDeviceModel('kobo-libra-2')
+      await userEvent.keyboard('{Tab}')
+      await expect.element(input).toHaveFocus()
+
+      await userEvent.keyboard('kin')
+      await expect.element(input).toHaveValue('kin')
+      const names = screen.getByRole('option').elements().map(option => option.textContent?.trim())
+      expect(names).toEqual(['Kindle Paperwhite 3', 'Kindle Paperwhite 5'])
+
+      await userEvent.keyboard('{Escape}')
+      await expect.element(input).toHaveValue('Kobo Libra 2')
+    })
+
+    it('selects the label on a tap at a coarse pointer, so the first key replaces it', async () => {
+      await withCoarsePointer(async () => {
+        const { screen, input } = await mountDeviceModel('kobo-libra-2')
+        await input.click()
+        await expect.element(screen.getByRole('listbox')).toBeVisible()
+        expect(input.element()).toHaveProperty('selectionStart', 0)
+        expect(input.element()).toHaveProperty('selectionEnd', 'Kobo Libra 2'.length)
+
+        await userEvent.keyboard('ink')
+        await expect.element(input).toHaveValue('ink')
+        expect(screen.getByRole('option').elements()).toHaveLength(2)
+
+        await userEvent.keyboard('{Escape}')
+        await expect.element(input).toHaveValue('Kobo Libra 2')
+      })
+    })
+
+    it('asks a touch keyboard for a search', async () => {
+      const { input } = await mountDeviceModel()
+      await expect.element(input).toHaveAttribute('inputmode', 'search')
+      await expect.element(input).toHaveAttribute('enterkeyhint', 'search')
+    })
+
     it('opens with the arrow keys and on a click, listing every option', async () => {
       const { screen, input } = await mountDeviceModel()
       await userEvent.keyboard('{Tab}')
