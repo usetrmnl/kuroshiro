@@ -5,6 +5,7 @@ import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { expectAccessible } from '@/testing/a11y'
+import { readDevicePreviewBody } from '@/testing/api/devicePreviewBody'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { fakeShellReads } from '@/testing/app'
 import { arrived } from '@/testing/arrivals'
@@ -387,7 +388,8 @@ describe('the Template section of the Plugin page', () => {
         let release = () => {}
         // Held from the start, not from when the request arrives: a release before then would be lost.
         const held = new Promise<void>(resolve => (release = resolve))
-        api.use(http.post(apiUrl('device-preview'), async () => {
+        api.use(http.post(apiUrl('device-preview'), async ({ request }) => {
+          await readDevicePreviewBody(request)
           await held
           return new HttpResponse('png-bytes', { headers: { 'Content-Type': 'image/png', 'X-Render-Signal': 'none' } })
         }))
@@ -409,7 +411,10 @@ describe('the Template section of the Plugin page', () => {
 
       it('reports a skip or hold Render Signal as a second line', async () => {
         fakeHome([kitchen], { assignments: assignedTo('kitchen') })
-        api.use(http.post(apiUrl('device-preview'), () => new HttpResponse('png', { headers: { 'Content-Type': 'image/png', 'X-Render-Signal': 'hold' } })))
+        api.use(http.post(apiUrl('device-preview'), async ({ request }) => {
+          await readDevicePreviewBody(request)
+          return new HttpResponse('png', { headers: { 'Content-Type': 'image/png', 'X-Render-Signal': 'hold' } })
+        }))
         const screen = await mountTemplate()
 
         await seeItButton(screen).click()
@@ -436,7 +441,10 @@ describe('the Template section of the Plugin page', () => {
 
       it('drops the device preview back to the browser drawing on an edit, and on "Back to the browser drawing"', async () => {
         fakeHome([kitchen], { assignments: assignedTo('kitchen') })
-        api.use(http.post(apiUrl('device-preview'), () => new HttpResponse('png', { headers: { 'Content-Type': 'image/png' } })))
+        api.use(http.post(apiUrl('device-preview'), async ({ request }) => {
+          await readDevicePreviewBody(request)
+          return new HttpResponse('png', { headers: { 'Content-Type': 'image/png' } })
+        }))
         const screen = await mountTemplate()
         await seeItButton(screen).click()
         await expect.poll(drawn).toContain('<img src="data:image/png')
