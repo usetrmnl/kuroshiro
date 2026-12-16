@@ -6,6 +6,7 @@ import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { fakeShellReads, mountApp } from '@/testing/app'
 import { buildInstanceFacts } from '@/testing/fixtures/instance'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
+import { resetViewport, resizeTo } from '@/testing/viewport'
 import { EXAMPLE_PROMPTS } from '../assistantWording'
 import { afterSteps, announced, ask, called, calling, ended, fakeAssistant, input, mountAssistant, reasoned, refused, RENDERED, said, spoken, toolCalls, turnEnded } from './assistantHarness'
 
@@ -746,6 +747,21 @@ describe('the Assistant page', () => {
     await expect.element(screen.getByRole('alert').getByText('Could not load the Assistant.')).toBeVisible()
     await expect.element(screen.getByRole('button', { name: 'Try again' })).toBeVisible()
     expect(screen.getByRole('textbox', { name: 'Message to the Assistant' }).query()).toBeNull()
+  })
+
+  it('keeps the words of a table cell whole and scrolls a wide table inside itself', async () => {
+    await resizeTo(390, 844)
+    fakeAssistant([said('| Field | Type | Example | Address |\n|---|---|---|---|\n| `refreshInterval` | number | 15 | https://api.open-meteo.com/v1/forecast?latitude=48.2&longitude=16.4 |')])
+    const screen = await mountAssistant()
+    await ask(screen, 'Describe the fields.')
+    await expect.element(screen.getByRole('table')).toBeVisible()
+
+    const table = screen.getByRole('table').element() as HTMLElement
+    expect(table.scrollWidth).toBeGreaterThan(table.clientWidth)
+    for (const cell of table.querySelectorAll('th')) expect(cell.getBoundingClientRect().height).toBeLessThan(60)
+    expect(getComputedStyle(table).overflowWrap).toBe('normal')
+    await expectNoHorizontalOverflow()
+    await resetViewport()
   })
 
   it('is accessible and does not scroll sideways, empty and with a conversation and its closing note', async () => {
