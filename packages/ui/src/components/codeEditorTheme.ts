@@ -64,6 +64,11 @@ const theme = EditorView.theme({
 
   '.cm-gutter-lint': { width: '1.125rem' },
   '.cm-gutter-lint .cm-gutterElement': { display: 'flex', alignItems: 'center', padding: '0 0 0 var(--space-1)' },
+  // The phone layout, as in `styles/tokens.css`: the code gets the width the gutter gave up.
+  '@media (max-width: 820px)': {
+    '.cm-line': { padding: '0 var(--space-2)' },
+    '.cm-lineNumbers .cm-gutterElement': { minWidth: '1.25rem', padding: '0 var(--space-1)' },
+  },
   '.cm-lint-marker': { width: '0.875rem', height: '0.875rem' },
   '.cm-lint-marker-error': { content: 'normal', background: INK, mask: problemIcon },
   '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: `underline double ${INK}`, textUnderlineOffset: '3px' },

@@ -8,6 +8,7 @@ import { withCoarsePointer } from '@/testing/media'
 import { mount } from '@/testing/mount'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { elementsInSealColour } from '@/testing/sealColour'
+import { resetViewport, resizeTo } from '@/testing/viewport'
 import { filtersOf } from '../codeCompletion'
 import CodeEditorGallery from '../CodeEditor.gallery.vue'
 import CodeEditor from '../CodeEditor.vue'
@@ -651,6 +652,34 @@ describe('code editor: its frame', () => {
       expect(getComputedStyle(screen.container.querySelector('.cm-line')!).fontSize).toBe('16px')
       expect(screen.getByRole('button', { name: 'Go to line 1' }).element().getBoundingClientRect().height).toBe(44)
     })
+  })
+
+  it('has no keyboard hint at a coarse pointer, and keeps the mode', async () => {
+    const { screen } = await mountEditor({ modelValue: '<p>' })
+    expect(screen.container.querySelector('kbd')).not.toBeNull()
+
+    await withCoarsePointer(async () => {
+      expect(screen.container.querySelector('kbd')!.getBoundingClientRect().width).toBe(0)
+      await expect.element(screen.getByText('Liquid and HTML')).toBeVisible()
+    })
+  })
+
+  it('gives a phone at least 33 characters of a line', async () => {
+    const { screen } = await mountEditor({ modelValue: 'x'.repeat(60) })
+    await resizeTo(390)
+    try {
+      const gutter = screen.container.querySelector('.cm-lineNumbers .cm-gutterElement')!
+      expect(getComputedStyle(gutter).minWidth).toBe('20px')
+      const line = screen.container.querySelector('.cm-line')!
+      expect(getComputedStyle(line).paddingLeft).toBe('8px')
+      const room = screen.container.querySelector('.cm-scroller')!.clientWidth
+        - screen.container.querySelector('.cm-gutters')!.getBoundingClientRect().width - 16
+      const charWidth = Number.parseFloat(getComputedStyle(line).fontSize) * 0.6
+      expect(room / charWidth).toBeGreaterThanOrEqual(33)
+    }
+    finally {
+      await resetViewport()
+    }
   })
 
   it('is accessible with its search open', async () => {
