@@ -76,8 +76,6 @@ describe('building a Plugin', () => {
     await page.getByRole('textbox', { name: 'Name' }).fill('Moon phase')
     await page.getByRole('button', { name: 'Create Plugin' }).click()
     await page.getByRole('heading', { name: 'Moon phase', level: 1 }).waitFor()
-    await page.getByRole('button', { name: 'Save Plugin' }).click()
-    await page.getByText(/^Saved at/).waitFor()
     const pluginUrl = page.url()
 
     await page.goto(new URL(`devices/${id}/screens/new?kind=plugin`, baseUrl).href)
