@@ -182,7 +182,7 @@ const fromGroupNote = computed(() => group.value && sentence(
 
   /* A row the address names is scrolled to, and stops below the bar. */
   .screens-in-order .row {
-    scroll-margin-top: calc(var(--bar-height) + var(--space-4));
+    scroll-margin-top: calc(var(--bar-stuck) + var(--space-4));
   }
 
   .qualifier {

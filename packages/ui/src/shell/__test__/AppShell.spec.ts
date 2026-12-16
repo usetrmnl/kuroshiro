@@ -266,6 +266,51 @@ describe('the routes', () => {
   })
 })
 
+describe('the top bar while the page scrolls', () => {
+  const barTop = (screen: Screen) => screen.getByRole('banner').element().getBoundingClientRect().top
+  const scrollDownBy100 = async () => {
+    const spacer = document.createElement('div')
+    spacer.dataset.spacer = ''
+    spacer.style.height = '3000px'
+    document.body.append(spacer)
+    window.scrollTo(0, 100)
+    await expect.poll(() => window.scrollY).toBe(100)
+  }
+
+  afterEach(() => {
+    document.querySelector('[data-spacer]')?.remove()
+    window.scrollTo(0, 0)
+  })
+
+  it('scrolls away on a phone held sideways, and the bottom tabs stay', async () => {
+    fakeShellReads()
+    const screen = await mountApp({ at: '/plugins' })
+    await resizeTo(667, 375)
+    await scrollDownBy100()
+
+    expect(barTop(screen)).toBeLessThanOrEqual(-48)
+    const tabsBox = screen.getByRole('navigation', { name: 'Main' }).element().getBoundingClientRect()
+    expect(tabsBox.bottom).toBe(375)
+  })
+
+  it('sticks on a phone held upright', async () => {
+    fakeShellReads()
+    const screen = await mountApp({ at: '/plugins' })
+    await resizeTo(390, 844)
+    await scrollDownBy100()
+
+    expect(barTop(screen)).toBe(0)
+  })
+
+  it('sticks on the wide layout', async () => {
+    fakeShellReads()
+    const screen = await mountApp({ at: '/plugins' })
+    await scrollDownBy100()
+
+    expect(barTop(screen)).toBe(0)
+  })
+})
+
 describe('the shell on a phone', () => {
   const tabs = (screen: Screen) => screen.getByRole('navigation', { name: 'Main' })
   const tabNames = (screen: Screen) => tabs(screen).getByRole('link').elements().map(link => link.textContent?.trim())

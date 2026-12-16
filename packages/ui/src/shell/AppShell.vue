@@ -66,5 +66,12 @@ const firingAlerts = computed(() => alerts.data?.active.length ?? 0)
       padding-block: var(--space-6) calc(var(--bar-height) + env(safe-area-inset-bottom) + var(--space-12));
     }
   }
+
+  /* A short phone window leaves too little for the page: the top bar scrolls away, the bottom tabs stay. */
+  @media (max-width: 820px) and (max-height: 480px) {
+    .bar-place {
+      position: static;
+    }
+  }
 }
 </style>

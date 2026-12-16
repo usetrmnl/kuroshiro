@@ -61,6 +61,8 @@ preference is followed with no script and `data-theme` on the root forces one si
   --hit-target: 2.75rem;
   --icon: 1rem;
   --bar-height: 3.25rem;
+  /* What the top bar holds at the window's top: its height while it sticks, nothing where it scrolls away. */
+  --bar-stuck: var(--bar-height);
   --column: 57.5rem;
   --gutter: var(--space-6);
   --plate-hero: 36rem;
@@ -94,6 +96,13 @@ preference is followed with no script and `data-theme` on the root forces one si
     --title-lg: 2.375rem;
     --bar-height: 3rem;
     --gutter: var(--space-4);
+  }
+}
+
+/* A phone held sideways: the top bar scrolls away with the page, so nothing sits under it. */
+@media (max-width: 820px) and (max-height: 480px) {
+  :root {
+    --bar-stuck: 0rem;
   }
 }
 
