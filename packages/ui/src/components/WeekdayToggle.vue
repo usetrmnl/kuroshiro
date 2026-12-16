@@ -44,6 +44,14 @@ function choose(weekdays: Weekday[]) {
     gap: var(--space-1);
   }
 
+  /* Under a coarse pointer the strip is seven equal columns that shrink, so it never outgrows a 320 px row. */
+  @media (pointer: coarse) {
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, var(--hit-target)));
+    }
+  }
+
   .day {
     width: 2rem;
     height: 2rem;
@@ -91,8 +99,9 @@ function choose(weekdays: Weekday[]) {
 
   @media (pointer: coarse) {
     .day {
-      width: var(--hit-target);
-      height: var(--hit-target);
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
     }
   }
 }
