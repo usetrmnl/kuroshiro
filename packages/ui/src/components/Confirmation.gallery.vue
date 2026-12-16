@@ -9,6 +9,7 @@ import Confirmation from './Confirmation.vue'
 const deleting = ref(false)
 const clearing = ref(false)
 const refusing = ref(false)
+const naming = ref(false)
 
 const SERVER_DELAY_MS = 900
 const afterAWhile = () => new Promise(resolve => setTimeout(resolve, SERVER_DELAY_MS))
@@ -55,6 +56,21 @@ async function refuse() {
         </template>
         <template #stays>
           Nothing else changes. New entries arrive with the next poll.
+        </template>
+      </Confirmation>
+    </Specimen>
+    <Specimen caption="closed; the confirming label carries a long name, so the button wraps inside the dialog">
+      <Button @click="naming = true">
+        Delete Device
+      </Button>
+      <Confirmation
+        v-model:open="naming"
+        title="Delete Living room window sill display (north side)?"
+        confirm-label="Delete Living room window sill display (north side)"
+        :action="afterAWhile"
+      >
+        <template #lost>
+          The Device and its Logs.
         </template>
       </Confirmation>
     </Specimen>

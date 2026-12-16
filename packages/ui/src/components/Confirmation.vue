@@ -199,6 +199,15 @@ function close(event: Event) {
     margin-top: var(--space-5);
   }
 
+  /* A confirming label can carry a name the admin chose: the button never outgrows the dialog, and its label wraps, centred, with the padding a second line needs. */
+  .buttons :deep(.button) {
+    max-width: 100%;
+    padding-block: var(--space-2);
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .scrim[data-state='open'] {
       animation: dim var(--duration-move) var(--ease-out);
