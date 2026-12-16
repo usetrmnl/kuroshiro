@@ -48,7 +48,7 @@ const pages = computed<NavItem[]>(() => {
 
   .side {
     position: sticky;
-    top: calc(var(--bar-height) + var(--space-6));
+    top: calc(var(--bar-stuck) + var(--space-6));
   }
 
   .side .foot {
