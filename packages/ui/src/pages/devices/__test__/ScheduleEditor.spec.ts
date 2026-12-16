@@ -192,6 +192,27 @@ describe('the weekdays', () => {
     await expect.element(editor.getByText('Saved')).toBeVisible()
     expect(faked.writes).toEqual([patch({ weekdays: [1, 2, 3, 4, 5, 6] })])
   })
+
+  it('keeps all seven days and the Schedule switch inside a 320 px phone', async () => {
+    await resizeTo(320)
+    const { editor } = await openedPhoto(WEEKDAY_MORNINGS)
+
+    await withCoarsePointer(async () => {
+      const window = document.documentElement.clientWidth
+      const inside = (element: Element) => {
+        const box = element.getBoundingClientRect()
+        return box.left >= 0 && Math.round(box.right) <= window
+      }
+      const days = [...editor.element().querySelectorAll('.days > .day')]
+      expect(days).toHaveLength(7)
+      for (const day of days) {
+        expect(inside(day)).toBe(true)
+        expect(day.getBoundingClientRect().width).toBeGreaterThanOrEqual(36)
+      }
+      const switchControl = editor.getByRole('switch', { name: 'Schedule', exact: true }).element()
+      expect(inside(switchControl.closest('label') ?? switchControl)).toBe(true)
+    })
+  })
 })
 
 describe('a save that did not go through', () => {
