@@ -106,12 +106,34 @@ defineSlots<{
     border-top: var(--rule);
   }
 
+  /* On a phone the cells wrap: the name keeps its own words' width, a short
+     end stays at the right of its line, an end that does not fit beside it
+     goes on a line of its own and wraps, and what it is comes last. */
   @media (max-width: 820px) {
     .cells {
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas:
-        "name end"
-        "what what";
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .name {
+      flex: 1 1 auto;
+      min-width: min-content;
+    }
+
+    .end {
+      order: 1;
+      flex: 0 1 auto;
+      flex-wrap: wrap;
+      min-width: 0;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .what {
+      order: 2;
+      flex: 1 1 100%;
     }
   }
 }

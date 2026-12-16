@@ -6,6 +6,7 @@ import { expectAccessible } from '@/testing/a11y'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { elementsInSealColour } from '@/testing/sealColour'
+import { resetViewport, resizeTo } from '@/testing/viewport'
 import { DEVICE_MODELS, fakeDeviceModels, KOBO_AURA, MODELS_PATH, mountDeviceModels, mountLoadedDeviceModels, TRMNL_PALETTES, UNUSED } from './deviceModelsHarness'
 import { DEVICES, NOW, rowsOf } from './firmwareHarness'
 
@@ -624,6 +625,30 @@ describe('the Device Models and Palettes page', () => {
 
     await expectAccessible()
     await expectNoHorizontalOverflow()
+  })
+
+  it.each([320, 390])('keeps a Device Model\'s and a Palette\'s name on one line at %i px when a Device with a long name uses it', async (width) => {
+    const sillDisplay = { id: 'sill', name: 'Living room window sill display (north side)' }
+    const reception = { id: 'reception', name: 'Reception' }
+    fakeDeviceModels({
+      models: DEVICE_MODELS.map(deviceModel => deviceModel.name === 'v2' ? { ...deviceModel, usedBy: [sillDisplay, reception] } : deviceModel),
+      palettes: [...TRMNL_PALETTES, { ...UNUSED.palettes[0]!, id: 'soft-red', name: 'Soft red', kind: 'custom', usedBy: [sillDisplay, reception] }],
+      devices: [sillDisplay, reception],
+    })
+    const screen = await mountLoadedDeviceModels()
+    await expect.element(screen.getByText('TRMNL X', { exact: true })).toBeVisible()
+
+    await resizeTo(width)
+    try {
+      for (const name of ['TRMNL X', 'Soft red']) {
+        const label = screen.getByText(name, { exact: true }).element()
+        expect(label.getBoundingClientRect().height).toBeLessThan(Number.parseFloat(getComputedStyle(label).lineHeight) * 1.5)
+      }
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth)
+    }
+    finally {
+      await resetViewport()
+    }
   })
 
   it('is accessible and does not overflow on an Instance without a Device or a custom Palette', async () => {
