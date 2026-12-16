@@ -56,8 +56,6 @@ const namesDevices = computed(() => props.devices.length <= MOST_DEVICES_NAMED &
 const deviceEntries = computed(() => namesDevices.value ? namedEntries.value : [DEVICES_ENTRY])
 const entries = computed(() => [...deviceEntries.value, ...sections.value])
 const current = computed(() => indexOfCurrentEntry(entries.value, route.path))
-
-const alertsFiring = computed(() => `${props.firingAlerts} ${props.firingAlerts === 1 ? 'Alert' : 'Alerts'} firing`)
 </script>
 
 <template>
@@ -88,7 +86,8 @@ const alertsFiring = computed(() => `${props.firingAlerts} ${props.firingAlerts 
       :to="ALERTS_PATH"
       :aria-current="route.path === ALERTS_PATH ? 'page' : undefined"
     >
-      {{ alertsFiring }}
+      <span class="count">{{ firingAlerts }}</span>
+      <span class="rest">{{ firingAlerts === 1 ? 'Alert' : 'Alerts' }} firing</span>
     </RouterLink>
     <button v-if="canSignOut" type="button" class="sign-out" :class="{ 'push-end': firingAlerts === 0 }" @click="$emit('signOut')">
       Sign out
@@ -219,8 +218,27 @@ const alertsFiring = computed(() => `${props.firingAlerts} ${props.firingAlerts 
   }
 
   @media (max-width: 820px) {
+    /* The bar has to fit 320 px with any count and "Sign out": tighter gaps, the count alone, which keeps "N Alerts firing" as its name. */
+    .bar {
+      gap: var(--space-3);
+    }
+
     .sections {
       display: none;
+    }
+
+    .rest {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .sign-out {
+      min-height: 44px;
+      margin-left: 0;
     }
   }
 }
