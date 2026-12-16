@@ -11,6 +11,7 @@ import { mountPage } from '@/testing/mount'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { elementsInSealColour } from '@/testing/sealColour'
 import { freezeTime } from '@/testing/time'
+import { resetViewport, resizeTo } from '@/testing/viewport'
 import { holdTabVisible } from '@/testing/visibility'
 import { openPluginPage } from '../pluginArrival'
 import StandInPluginPage from './examples/StandInPluginPage.vue'
@@ -163,6 +164,24 @@ describe('the Plugin page', () => {
         await versionField(screen).fill('')
         await saveBar(screen).getByRole('button', { name: 'Save Plugin' }).click()
         await expect.poll(() => faked.saves.at(-1)).toEqual({ frameworkVersion: null })
+      })
+
+      it('shows the version alone as its placeholder, whole at 320 px, and names the Instance in the hint', async () => {
+        fakePlugin(buildPluginDetail({ id: 'weather', frameworkVersion: null }))
+        const screen = await mountPlugin()
+
+        await openNaming(screen)
+        const field = versionField(screen)
+        await expect.element(field).toHaveAttribute('placeholder', TRMNL_FRAMEWORK_VERSION)
+        await expect.element(screen.getByText(new RegExp(`follow this Instance's version, ${TRMNL_FRAMEWORK_VERSION.replaceAll('.', '\\.')}\\.`))).toBeVisible()
+        await resizeTo(320)
+        try {
+          const input = field.element() as HTMLInputElement
+          expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth)
+        }
+        finally {
+          await resetViewport()
+        }
       })
 
       it('offers the released versions, marking the one this Instance pins, and still takes a typed one', async () => {
