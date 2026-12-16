@@ -36,6 +36,14 @@ const nameIds = (option: SelectOption<T>, index: number) => option.reason ? `${l
 function labelOf(value: T | null | undefined) {
   return props.options.find(option => option.value === value)?.label ?? ''
 }
+
+// The input shows the chosen label, not a search; selecting it makes the first key replace it.
+function selectLabel(event: Event) {
+  const input = event.target as HTMLInputElement
+  // Once something is typed, a click places the caret as usual.
+  if (input.value === labelOf(model.value))
+    input.select()
+}
 </script>
 
 <template>
@@ -53,6 +61,10 @@ function labelOf(value: T | null | undefined) {
         :display-value="labelOf"
         :placeholder="placeholder"
         :aria-invalid="invalid || undefined"
+        inputmode="search"
+        enterkeyhint="search"
+        @focus="selectLabel"
+        @click="selectLabel"
       />
       <ComboboxTrigger class="opener" aria-label="Show the list">
         <Icon name="chevron" />
