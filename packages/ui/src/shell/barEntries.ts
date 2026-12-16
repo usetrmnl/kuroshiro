@@ -20,6 +20,7 @@ export const MOST_DEVICES_NAMED = 4
 const LONGEST_NAME = 16
 
 export const CONNECT_PATH = '/connect'
+const DEVICE_GROUPS_PATH = '/device-groups'
 export const DEVICES_PATH = '/devices'
 export const ALERTS_PATH = '/alerts'
 export const PLUGINS_PATH = '/plugins'
@@ -41,7 +42,7 @@ export function namedDeviceEntries(devices: NamedDevice[]): BarEntry[] {
 }
 
 /** What stands for the Devices when the bar does not name them. */
-export const DEVICES_ENTRY: BarEntry = { label: 'Devices', to: DEVICES_PATH, alsoCurrentOn: [CONNECT_PATH] }
+export const DEVICES_ENTRY: BarEntry = { label: 'Devices', to: DEVICES_PATH, alsoCurrentOn: [CONNECT_PATH, DEVICE_GROUPS_PATH] }
 
 /** The sections after the Devices. The Assistant is one only while a provider is configured for it (ADR-0081). */
 export function sectionEntries(assistantOn: boolean): BarEntry[] {
