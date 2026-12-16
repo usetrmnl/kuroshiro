@@ -27,18 +27,6 @@ control and side out on the same grid, so a section that mixes them keeps its co
     overflow: hidden;
   }
 
-  /*
-  A Plate draws its frame as a 2 px outline, outside its box, and the fold clips what lies outside
-  the body. Where a row's inside has no inline padding (phone) the body clips 2 px beyond its box
-  rather than at it, which leaves its box, and the page's width, alone.
-  */
-  @media (max-width: 820px) {
-    .row-body {
-      overflow: clip;
-      overflow-clip-margin: var(--rule-heavy-width);
-    }
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     .row-body[data-state='open'] {
       animation: row-unfold var(--duration-move) var(--ease-out);
