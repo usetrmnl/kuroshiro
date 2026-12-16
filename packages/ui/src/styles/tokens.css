@@ -99,7 +99,7 @@ preference is followed with no script and `data-theme` on the root forces one si
   }
 }
 
-/* A phone held sideways: the top bar scrolls away with the page, so nothing sits under it. */
+/* A phone held sideways: the top bar scrolls away with the page, so nothing sits under it. Same query as `.bar-place` in AppShell.vue. The Template's full window never opens below 820 px, so it keeps `--bar-height`. */
 @media (max-width: 820px) and (max-height: 480px) {
   :root {
     --bar-stuck: 0rem;

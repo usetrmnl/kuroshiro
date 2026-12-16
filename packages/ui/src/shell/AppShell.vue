@@ -67,10 +67,10 @@ const firingAlerts = computed(() => alerts.data?.active.length ?? 0)
     }
   }
 
-  /* A short phone window leaves too little for the page: the top bar scrolls away, the bottom tabs stay. */
+  /* A short phone window leaves too little for the page: the top bar scrolls away, the bottom tabs stay. Same query as `--bar-stuck` in tokens.css. `relative`, not `static`, keeps the bar's layer over the page. */
   @media (max-width: 820px) and (max-height: 480px) {
     .bar-place {
-      position: static;
+      position: relative;
     }
   }
 }
