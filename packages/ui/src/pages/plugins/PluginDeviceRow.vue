@@ -52,7 +52,7 @@ async function showUnassigned() {
     <template #act>
       <PluginUnassign v-if="assignment" :device="device" @unassigned="showUnassigned" />
       <Button v-else ref="assignButton" :loading="assigning.running" @click="assigning.assign">
-        Assign to {{ device.name }}
+        Assign<span class="visually-hidden"> to {{ device.name }}</span>
       </Button>
     </template>
   </PlaceRow>
