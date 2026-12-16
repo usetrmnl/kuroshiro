@@ -43,6 +43,7 @@ import SaveBar from './SaveBar.vue'
   /* Each bar gets a page of its own to stick to: in the gallery it stays inside its specimen. */
   .page {
     justify-self: stretch;
+    min-width: 0;
   }
 
   .page :deep(.save-bar) {

@@ -145,6 +145,40 @@ describe('save bar', () => {
     }
   })
 
+  it('is one row of at most 64 px on a phone, with 44 px buttons, and keeps the whole sentence in its description', async () => {
+    const sentence = 'to the template and Data Sources. The preview already shows them.'
+    const screen = await mount(SaveBar, { props: { changed: true, ...LABELS }, slots: { default: () => sentence } })
+    const bar = screen.getByRole('region', { name: 'Unsaved changes' })
+
+    await resizeTo(390, 844)
+    try {
+      await expect.poll(() => bar.element().getBoundingClientRect().height).toBeLessThanOrEqual(64)
+      for (const name of ['Discard changes', 'Save Plugin'])
+        expect(screen.getByRole('button', { name }).element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
+      await expect.element(bar).toHaveAccessibleDescription(`Unsaved changes ${sentence}`)
+    }
+    finally {
+      await resetViewport()
+    }
+  })
+
+  it('shows a refusal whole on a phone, and the bar grows to hold it', async () => {
+    const reason = 'Kuroshiro\'s server is not answering, so nothing was saved. Check the connection and try again in a moment.'
+    const screen = await mount(SaveBar, { props: { changed: true, failed: true, reason, ...LABELS } })
+    const text = screen.getByRole('region', { name: 'Unsaved changes' }).getByText(`Not saved. ${reason}`)
+
+    await resizeTo(390, 844)
+    try {
+      await expect.element(text).toBeVisible()
+      const element = text.element()
+      expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth)
+      expect(element.getBoundingClientRect().height).toBeGreaterThan(0)
+    }
+    finally {
+      await resetViewport()
+    }
+  })
+
   it('has nothing in the seal colour when the save failed', async () => {
     const screen = await mount(SaveBarGallery)
 

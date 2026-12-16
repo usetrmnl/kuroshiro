@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import Button from './Button.vue'
 import { notSavedSentence } from './failureReason'
 
@@ -37,6 +37,11 @@ defineSlots<{
   default?: () => unknown
 }>()
 
+const whatId = useId()
+
+/** A refusal or an invalid value is shown whole, so the phone's one-row bar gives way to as many rows as it needs. */
+const refused = computed(() => Boolean(props.invalid) || Boolean(props.failed))
+
 const notSaved = computed(() => notSavedSentence(props.reason))
 
 const announcement = computed(() => {
@@ -50,7 +55,14 @@ const announcement = computed(() => {
 
 <template>
   <span class="visually-hidden" role="status">{{ announcement }}</span>
-  <section v-if="changed" v-bind="$attrs" class="save-bar" aria-label="Unsaved changes">
+  <section
+    v-if="changed"
+    v-bind="$attrs"
+    class="save-bar"
+    :class="{ refused }"
+    aria-label="Unsaved changes"
+    :aria-describedby="refused ? undefined : whatId"
+  >
     <p v-if="invalid" class="said">
       <b>{{ invalid }}</b>
       <Button variant="quiet" @click="$emit('showFirst')">
@@ -64,7 +76,7 @@ const announcement = computed(() => {
       </Button>
     </p>
     <p v-else class="said">
-      <span class="what"><b>Unsaved changes</b> <slot /></span>
+      <span :id="whatId" class="what"><b>Unsaved changes</b> <slot /></span>
     </p>
     <div class="buttons">
       <Button variant="quiet" :disabled="saving" @click="$emit('cancel')">
@@ -126,6 +138,36 @@ const announcement = computed(() => {
   @media (max-width: 820px) {
     .save-bar {
       bottom: calc(var(--bar-height) + env(safe-area-inset-bottom));
+    }
+
+    /*
+    One row, at most 64 px: a short text, then Discard and Save. The text is cut to one line; the
+    rest of it stays in the DOM and in the bar's description. A refusal (`.refused` on the bar) is
+    not cut: that bar wraps and grows.
+    */
+    .save-bar:not(.refused) {
+      flex-wrap: nowrap;
+      gap: var(--space-3);
+      max-height: 4rem;
+      /* Both buttons are 44 px high on a phone, a touch screen or not. */
+      --control-height: 2.75rem;
+      padding: var(--space-2) 0;
+    }
+
+    .save-bar:not(.refused) > p {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .save-bar:not(.refused) .what {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .save-bar:not(.refused) .buttons {
+      flex: none;
+      gap: var(--space-2);
     }
   }
 }
