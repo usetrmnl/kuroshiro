@@ -86,8 +86,7 @@ const current = computed(() => indexOfCurrentEntry(entries.value, route.path))
       :to="ALERTS_PATH"
       :aria-current="route.path === ALERTS_PATH ? 'page' : undefined"
     >
-      <span class="count">{{ firingAlerts }}</span>
-      <span class="rest">{{ firingAlerts === 1 ? 'Alert' : 'Alerts' }} firing</span>
+      <span><span class="count">{{ firingAlerts }}</span> <span class="rest">{{ firingAlerts === 1 ? 'Alert' : 'Alerts' }} firing</span></span>
     </RouterLink>
     <button v-if="canSignOut" type="button" class="sign-out" :class="{ 'push-end': firingAlerts === 0 }" @click="$emit('signOut')">
       Sign out
@@ -227,8 +226,13 @@ const current = computed(() => indexOfCurrentEntry(entries.value, route.path))
       display: none;
     }
 
+    .alert-indicator {
+      position: relative;
+    }
+
     .rest {
       position: absolute;
+      white-space: nowrap;
       width: 1px;
       height: 1px;
       margin: -1px;
