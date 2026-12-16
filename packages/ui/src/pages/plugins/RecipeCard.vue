@@ -89,7 +89,7 @@ watch(() => props.recipe.screenshotUrl, () => {
         </Button>
         <a
           v-if="recipe.recipeUrl"
-          class="out"
+          class="row-link"
           :href="recipe.recipeUrl"
           target="_blank"
           rel="noopener noreferrer"
@@ -186,15 +186,6 @@ watch(() => props.recipe.screenshotUrl, () => {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-4);
-  }
-
-  .out {
-    text-underline-offset: 3px;
-    transition: color var(--duration-quick) var(--ease-out);
-  }
-
-  .out:hover {
-    color: var(--color-ink-hover);
   }
 }
 </style>

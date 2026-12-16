@@ -5,6 +5,7 @@ import { expectAccessible } from '@/testing/a11y'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { mountApp } from '@/testing/app'
 import { buildDeviceGroup } from '@/testing/fixtures/device-groups'
+import { withCoarsePointer } from '@/testing/media'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { DEVICES, DOWNSTAIRS, fakeDownstairs, GROUP_ID, GROUP_SCREENS, HALLWAY, KITCHEN, mountGroup, NEW_SCREEN_ID, openedRow, rowChips, words } from './deviceGroupHarness'
 
@@ -25,6 +26,20 @@ describe('the Device Group page', () => {
       ['Notes', ''],
     ])
     await expect.element(main(screen).getByRole('link', { name: 'Add Screen' })).toHaveAttribute('href', `/device-groups/${GROUP_ID}/screens/new`)
+  })
+
+  it('makes a member\'s name a 44 px target under a coarse pointer', async () => {
+    fakeDownstairs()
+    const screen = await mountGroup()
+    const link = main(screen).getByRole('list', { name: 'Devices in the Group' }).getByRole('link', { name: 'Kitchen' }).element()
+
+    await withCoarsePointer(async () => {
+      const box = link.getBoundingClientRect()
+      const x = box.left + box.width / 2
+      const middle = box.top + box.height / 2
+      expect(document.elementFromPoint(x, middle - 20)).toBe(link)
+      expect(document.elementFromPoint(x, middle + 20)).toBe(link)
+    })
   })
 
   it('opens a Screen with each Device\'s rendering and state, and "Show next" for the Device that waits on it', async () => {
