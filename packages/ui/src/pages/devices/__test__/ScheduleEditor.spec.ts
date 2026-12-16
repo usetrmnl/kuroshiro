@@ -241,6 +241,8 @@ describe('a range that does not fit on one line', () => {
     const allDay = pair.getByRole('checkbox', { name: 'All day' }).element().closest('label')!
     const [, second] = [...pair.element().querySelectorAll('input')]
     expect(box(allDay).top).toBeGreaterThanOrEqual(box(second).bottom - 1)
+    expect(box(allDay).left).toBeCloseTo(box(pair.element()).left, 0)
+    expect(box(allDay).right).toBeLessThan(box(second).right)
   })
 
   it('keeps the two times on one line where they fit', async () => {

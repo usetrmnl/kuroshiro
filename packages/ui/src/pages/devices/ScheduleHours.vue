@@ -56,9 +56,11 @@ function commit() {
           <label class="end">From <TimeInput v-model="from" @commit="commit" /></label>
           <label class="end">to <TimeInput v-model="to" @commit="commit" /></label>
         </template>
-        <Checkbox class="all-day" :model-value="allDay" @update:model-value="setAllDay">
-          All day
-        </Checkbox>
+        <div class="all-day">
+          <Checkbox :model-value="allDay" @update:model-value="setAllDay">
+            All day
+          </Checkbox>
+        </div>
       </div>
     </div>
     <p v-if="crosses" class="note">
