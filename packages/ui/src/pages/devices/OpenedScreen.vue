@@ -126,10 +126,6 @@ const place = computed(() => props.screens.findIndex(screen => screen.id === pro
     .opened-screen {
       grid-template-columns: minmax(0, 1fr);
     }
-
-    .preview {
-      max-width: 18.5rem;
-    }
   }
 }
 </style>
