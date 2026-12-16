@@ -153,6 +153,54 @@ describe('page list', () => {
     })
   })
 
+  it('fades the edge of the row that has more beyond it, following the scroll', async () => {
+    await onPhone(async () => {
+      const screen = await mountList('/instance/settings')
+      const nav = screen.getByRole('navigation', { name: 'Instance' }).element()
+      const fades = () => ({ before: nav.hasAttribute('data-more-before'), after: nav.hasAttribute('data-more-after') })
+
+      await expect.poll(fades).toEqual({ before: false, after: true })
+      expect(getComputedStyle(nav).maskImage).toContain('linear-gradient')
+
+      nav.scrollLeft = (nav.scrollWidth - nav.clientWidth) / 2
+      await expect.poll(fades).toEqual({ before: true, after: true })
+
+      nav.scrollLeft = nav.scrollWidth
+      await expect.poll(fades).toEqual({ before: true, after: false })
+    })
+  })
+
+  it('fades the left edge only on the last page, and both on a page in the middle', async () => {
+    await onPhone(async () => {
+      const screen = await mountList('/instance/simulator')
+      const nav = screen.getByRole('navigation', { name: 'Instance' }).element()
+      await expect.poll(() => [nav.hasAttribute('data-more-before'), nav.hasAttribute('data-more-after')]).toEqual([true, false])
+
+      await screen.router.push('/instance/models')
+      await expect.poll(() => [nav.hasAttribute('data-more-before'), nav.hasAttribute('data-more-after')]).toEqual([true, true])
+    })
+  })
+
+  it('does not fade the column on a wide window', async () => {
+    const screen = await mountList('/instance/settings')
+    const nav = screen.getByRole('navigation', { name: 'Instance' }).element()
+
+    expect(getComputedStyle(nav).maskImage).toBe('none')
+  })
+
+  it('opens a page from a tap on a link under the fade', async () => {
+    await onPhone(async () => {
+      const screen = await mountList('/instance/settings')
+      const nav = screen.getByRole('navigation', { name: 'Instance' }).element()
+      await expect.poll(() => nav.hasAttribute('data-more-after')).toBe(true)
+
+      const link = screen.getByRole('link', { name: 'Device Models and Palettes' })
+      await link.click({ force: true })
+
+      expect(screen.router.currentRoute.value.path).toBe('/instance/models')
+    })
+  })
+
   it('is a 44 px target at a coarse pointer, and in the row', async () => {
     const screen = await mountList('/instance/settings')
     const link = screen.getByRole('link', { name: 'Firmware' }).element()
