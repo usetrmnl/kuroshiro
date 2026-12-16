@@ -117,7 +117,7 @@ watch(() => part.draft.sources.map(row => row.key), (keys) => {
 
   /* A row the address names is scrolled to, and stops below the bar. */
   .sources .row {
-    scroll-margin-top: calc(var(--bar-height) + var(--space-4));
+    scroll-margin-top: calc(var(--bar-stuck) + var(--space-4));
   }
 
   .none {
