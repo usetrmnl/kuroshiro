@@ -148,12 +148,19 @@ const factsId = computed(() => `${lineId.value}-facts`)
   }
 
   @media (max-width: 820px) {
-    .log-entry {
-      --time-column: 4rem;
+    .entry-line {
+      grid-template-columns: auto minmax(0, 1fr) var(--icon);
+      gap: var(--space-1) var(--space-2);
     }
 
-    .entry-line {
-      gap: var(--space-2);
+    .message {
+      grid-column: 1 / -2;
+      grid-row: 2;
+    }
+
+    .chevron {
+      grid-column: -2;
+      grid-row: 1 / span 2;
     }
 
     .carried {
