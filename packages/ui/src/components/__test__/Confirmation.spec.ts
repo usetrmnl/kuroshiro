@@ -6,6 +6,7 @@ import { withMotionAllowed } from '@/testing/media'
 import { mount } from '@/testing/mount'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { elementsInSealColour } from '@/testing/sealColour'
+import { resetViewport, resizeTo } from '@/testing/viewport'
 import Confirmation from '../Confirmation.gallery.vue'
 import ConfirmationComponent from '../Confirmation.vue'
 
@@ -262,6 +263,26 @@ describe('confirmation', () => {
     const box = dialog.element().getBoundingClientRect()
     expect(box.left).toBeGreaterThanOrEqual(0)
     expect(box.right).toBeLessThanOrEqual(window.innerWidth)
+  })
+
+  it('wraps a long confirm label inside the dialog on the narrowest phone', async () => {
+    await resizeTo(320, 568)
+    try {
+      const label = 'Delete Living rooms window sill display north side'
+      expect(label).toHaveLength(50)
+      const { screen, dialog } = await open(undefined, { confirmLabel: label })
+
+      const box = dialog.element().getBoundingClientRect()
+      expect(box.left).toBeGreaterThanOrEqual(0)
+      expect(box.right).toBeLessThanOrEqual(window.innerWidth)
+      const button = screen.getByRole('button', { name: label }).element().getBoundingClientRect()
+      expect(button.left).toBeGreaterThanOrEqual(box.left)
+      expect(button.right).toBeLessThanOrEqual(box.right)
+      await expectNoHorizontalOverflow()
+    }
+    finally {
+      await resetViewport()
+    }
   })
 
   it('is accessible while open', async () => {

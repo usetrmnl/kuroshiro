@@ -1,3 +1,4 @@
+import type { Theme } from '@/testing/theme'
 import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { defineComponent, h, ref } from 'vue'
@@ -8,14 +9,14 @@ import { resetViewport, resizeTo } from '@/testing/viewport'
 import Button from './Button.vue'
 import Confirmation from './Confirmation.vue'
 
-function deleting(action: () => unknown) {
+function deleting(action: () => unknown, confirmLabel = 'Delete Screen') {
   return defineComponent(() => {
     const open = ref(false)
     return () => [
       h('button', { onClick: () => (open.value = true) }, 'Delete Screen…'),
       h(Confirmation, {
         'title': 'Delete Weekend board?',
-        'confirmLabel': 'Delete Screen',
+        confirmLabel,
         'safeLabel': 'Keep Screen',
         action,
         'open': open.value,
@@ -47,22 +48,28 @@ function refusing() {
 }
 
 const STAGE = { width: 640, height: 400 }
+const PHONE_STAGE = { width: 320, height: 568 }
+
+async function shootOpen(theme: Theme, stage: { width: number, height: number }, name: string, confirmLabel?: string) {
+  await resizeTo(stage.width, stage.height)
+  try {
+    const screen = await mount(deleting(() => {}, confirmLabel), { theme })
+    await userEvent.keyboard('{Tab}{Enter}')
+    await expect.element(screen.getByRole('button', { name: 'Keep Screen' })).toHaveFocus()
+
+    await expectScreenshot(page.elementLocator(document.body), `${name}-${theme}`)
+  }
+  finally {
+    await resetViewport()
+  }
+}
 
 // The gallery shows a confirmation closed, because an open one hides the rest of the page from assistive technology; its open states are shot here, scrim included.
 describe('confirmation baselines', () => {
-  it.for(THEMES)('open, with the safe choice focused, in %s', async (theme) => {
-    await resizeTo(STAGE.width, STAGE.height)
-    try {
-      const screen = await mount(deleting(() => {}), { theme })
-      await userEvent.keyboard('{Tab}{Enter}')
-      await expect.element(screen.getByRole('button', { name: 'Keep Screen' })).toHaveFocus()
+  it.for(THEMES)('open, with the safe choice focused, in %s', theme => shootOpen(theme, STAGE, 'confirmation-open'))
 
-      await expectScreenshot(page.elementLocator(document.body), `confirmation-open-${theme}`)
-    }
-    finally {
-      await resetViewport()
-    }
-  })
+  it.for(THEMES)('with a confirming label that wraps on the narrowest phone, in %s', theme =>
+    shootOpen(theme, PHONE_STAGE, 'confirmation-long-label-phone', 'Delete Living room window sill display (north side)'))
 
   it.for(THEMES)('running its action in %s', async (theme) => {
     await resizeTo(STAGE.width, STAGE.height)
