@@ -410,6 +410,25 @@ describe('the shell as a whole', () => {
     await expectAccessible()
   })
 
+  it('fits a 320 px window with twelve Alerts firing and "Sign out", both in reach', async () => {
+    fakeShellReads({
+      instance: buildInstanceFacts({ adminPasswordSet: true }),
+      alerts: buildAlertsList({ active: Array.from({ length: 12 }, (_, index) => buildAlert({ id: `alert-${index}` })) }),
+    })
+    const screen = await mountApp({ at: '/plugins' })
+    await resizeTo(320, 568)
+
+    const indicator = screen.getByRole('banner').getByRole('link', { name: '12 Alerts firing' })
+    const signOut = screen.getByRole('banner').getByRole('button', { name: 'Sign out' })
+    await expect.element(indicator).toBeVisible()
+    await expect.element(signOut).toBeVisible()
+    expect(signOut.element().getBoundingClientRect().right).toBeLessThanOrEqual(320)
+    expect(signOut.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
+    expect(indicator.element().getBoundingClientRect().right).toBeLessThanOrEqual(320)
+    // The shared helper starts at 375 px; other pages are not yet made for 320.
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth)
+  })
+
   it('does not overflow at phone, tablet or desktop width', async () => {
     fakeShellReads({
       instance: buildInstanceFacts({ demoMode: true }),
