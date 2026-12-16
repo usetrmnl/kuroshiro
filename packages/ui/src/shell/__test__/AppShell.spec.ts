@@ -128,7 +128,7 @@ describe('the bar', () => {
     expect(underlineOf('Instance')).toBe('2px solid rgba(0, 0, 0, 0)')
   })
 
-  it.each(['/devices', '/devices/device-3/logs', '/connect'])('with five Devices, marks "Devices" as current on %s', async (at) => {
+  it.each(['/devices', '/devices/device-3/logs', '/connect', '/device-groups/x'])('with five Devices, marks "Devices" as current on %s', async (at) => {
     fakeShellReads({ devices: devicesNamed('Attic', 'Hallway', 'Kitchen', 'Porch', 'Study') })
     const screen = await mountApp({ at })
 
@@ -324,6 +324,16 @@ describe('the shell on a phone', () => {
     await expect.element(tabs(screen).getByRole('link', { name: 'Kitchen' })).toBeVisible()
 
     expect(tabs(screen).element().querySelectorAll('[aria-current]')).toHaveLength(0)
+  })
+
+  it('marks the first tab as current on a Device Group\'s page and links it to the Devices list', async () => {
+    fakeShellReads({ devices: devicesNamed('Kitchen', 'Study') })
+    const screen = await mountApp({ at: '/device-groups/x' })
+    await resizeTo(375, 812)
+
+    await expect.element(tabs(screen).getByRole('link', { name: 'Devices' })).toHaveAttribute('aria-current', 'page')
+    await expect.element(tabs(screen).getByRole('link', { name: 'Devices' })).toHaveAttribute('href', '/devices')
+    expect(tabs(screen).element().querySelectorAll('[aria-current]')).toHaveLength(1)
   })
 
   it('opens the Devices list when the first tab is tapped on Connect a Device', async () => {

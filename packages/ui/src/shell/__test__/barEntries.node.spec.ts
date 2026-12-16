@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { indexOfCurrentEntry, namedDeviceEntries, sectionEntries } from '../barEntries'
+import { DEVICES_ENTRY, indexOfCurrentEntry, namedDeviceEntries, sectionEntries } from '../barEntries'
 
 const entryFor = (name: string) => namedDeviceEntries([{ id: 'd1', name }])[0]!
 
@@ -27,5 +27,11 @@ describe('the sections after the Devices', () => {
 
     expect(entries.map(entry => entry.label)).toEqual(['Plugins', 'Assistant', 'Instance'])
     expect(entries[indexOfCurrentEntry(entries, '/assistant')]?.label).toBe('Assistant')
+  })
+})
+
+describe('the Devices entry', () => {
+  it.each(['/devices', '/connect', '/device-groups/x', '/device-groups/x/screens/new'])('is current at %s', (path) => {
+    expect(indexOfCurrentEntry([DEVICES_ENTRY], path)).toBe(0)
   })
 })
