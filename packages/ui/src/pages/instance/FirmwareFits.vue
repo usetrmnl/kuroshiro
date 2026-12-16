@@ -2,10 +2,12 @@
 import type { DeviceModelRead } from 'kuroshiro-shared'
 import type { Fits } from './uploadFirmware'
 import type { RadioChoice } from '@/components/RadioRow.vue'
-import { useId } from 'vue'
-import Checkbox from '@/components/Checkbox.vue'
+import { computed, ref, useId } from 'vue'
 import FieldError from '@/components/FieldError.vue'
 import RadioRow from '@/components/RadioRow.vue'
+import SearchField from '@/components/SearchField.vue'
+import { inUseAndOthers, modelsMatching, noneCalled } from './deviceModelsWording'
+import FirmwareFitsList from './FirmwareFitsList.vue'
 
 const props = defineProps<{
   /** The Device Models a Firmware can be said to fit. */
@@ -24,6 +26,14 @@ const CHOICES: RadioChoice<Fits>[] = [
 const labelId = useId()
 const errorId = useId()
 
+const query = ref('')
+const byUse = computed(() => inUseAndOthers(props.models))
+/** The Device Models no Device uses that the search finds, and any that is ticked, whatever the search says. */
+const found = computed(() => {
+  const matching = new Set(modelsMatching(byUse.value.others, query.value))
+  return byUse.value.others.filter(model => matching.has(model) || ticked.value.includes(model.name))
+})
+
 /** Kept in the order the Device Models are offered in, whatever the order they were ticked in. */
 function tick(name: string, on: boolean) {
   ticked.value = props.models.map(model => model.name).filter(offeredName => offeredName === name ? on : ticked.value.includes(offeredName))
@@ -38,15 +48,19 @@ function tick(name: string, on: boolean) {
     <RadioRow v-model="fits" :choices="CHOICES" :aria-labelledby="labelId" :aria-describedby="error ? errorId : undefined">
       <template #under="{ choice }">
         <div v-if="choice.value === 'some' && fits === 'some'" class="models" role="group" aria-label="Device Models">
-          <Checkbox
-            v-for="model in models"
-            :key="model.name"
-            :model-value="ticked.includes(model.name)"
-            :invalid="Boolean(error)"
-            @update:model-value="tick(model.name, $event)"
-          >
-            {{ model.label }}
-          </Checkbox>
+          <FirmwareFitsList v-if="byUse.inUse.length > 0" :models="byUse.inUse" :ticked="ticked" :invalid="Boolean(error)" label="Device Models in use" @tick="tick" />
+          <div v-if="byUse.others.length > 0" class="others">
+            <p v-if="byUse.inUse.length > 0" class="others-title">
+              The other Device Models
+            </p>
+            <div class="find">
+              <SearchField v-model="query" aria-label="Find a Device Model" placeholder="Find a Device Model" />
+            </div>
+            <FirmwareFitsList v-if="found.length > 0" :models="found" :ticked="ticked" :invalid="Boolean(error)" label="Device Models found" scrolls @tick="tick" />
+            <p v-else class="none-called">
+              {{ noneCalled(query) }}
+            </p>
+          </div>
         </div>
       </template>
     </RadioRow>
@@ -62,16 +76,26 @@ function tick(name: string, on: boolean) {
 
   .models {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--space-4);
+    gap: var(--space-3);
     padding: var(--space-1) 0 var(--space-2) calc(var(--icon) + var(--space-3));
     border-bottom: var(--rule);
   }
 
-  @media (max-width: 820px) {
-    .models {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .others {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .others-title {
+    font-weight: var(--weight-medium);
+  }
+
+  .find {
+    max-width: 22rem;
+  }
+
+  .none-called {
+    color: var(--color-ink-soft);
   }
 }
 </style>
