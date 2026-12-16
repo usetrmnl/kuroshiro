@@ -5,6 +5,7 @@ import { expectAccessible } from '@/testing/a11y'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { buildDeviceModel } from '@/testing/fixtures/device-models'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
+import { resetViewport, resizeTo } from '@/testing/viewport'
 import { choose, errorOf, fakeKitchenSettings, held, KITCHEN, MODELS, mountSettings, noteOf, offeredBy, rowOf, shownOf, sideOf, stateOf, words } from './deviceSettingsHarness'
 
 describe('the Device Group', () => {
@@ -69,6 +70,19 @@ async function enter(field: ReturnType<typeof nameField>, value: string) {
 }
 
 describe('renaming a Device', () => {
+  it('on phone: the Name field is as wide as the column', async () => {
+    fakeKitchenSettings()
+    const screen = await mountSettings()
+    await resizeTo(390)
+    try {
+      expect(nameField(screen).element().getBoundingClientRect().width).toBeGreaterThanOrEqual(340)
+      await expectNoHorizontalOverflow()
+    }
+    finally {
+      await resetViewport()
+    }
+  })
+
   it('sends the name alone, and the title and the bar follow', async () => {
     const faked = fakeKitchenSettings()
     const screen = await mountSettings()
