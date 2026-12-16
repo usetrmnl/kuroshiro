@@ -469,12 +469,13 @@ describe('the Template section of the Plugin page', () => {
       const screen = await mountTemplate()
       await expect.poll(drawn).toContain('<p>full</p>')
 
-      await type(screen, '{Enter}{{% if rain')
-      await new Promise(resolve => setTimeout(resolve, 400))
-      expect(strip()).toContain('Tab indents.')
-      expect(note()).toBeUndefined()
+      await type(screen, '{Enter}{{% if rai')
+      // Timed from before the last keystroke, so a slow runner cannot make the pause look cut short.
+      const beforeLastKeystroke = performance.now()
+      await userEvent.keyboard('n')
 
       await expect.poll(strip).toBe('Line 2: tag {% if rain%} not closed Go to line 2')
+      expect(performance.now() - beforeLastKeystroke).toBeGreaterThanOrEqual(700)
       expect(note()).toBe('Not drawn. This is the last drawing.')
       await expect.poll(() => getComputedStyle(document.querySelector('#template iframe')!).opacity).toBe('0.4')
       expect(drawn()).toContain('<p>full</p></div>')
