@@ -1,4 +1,4 @@
-import type { DevicePreviewSignal, ScreenModifiers } from 'kuroshiro-shared'
+import type { DevicePreviewInput, DevicePreviewSignal, ScreenModifiers } from 'kuroshiro-shared'
 import { shallowRef, watch } from 'vue'
 import { isRefusal } from '@/api/client'
 import { devicePreview } from '@/api/devicePreview'
@@ -8,6 +8,9 @@ export interface DevicePreviewSource {
   html: string
   deviceModelName: string
   paletteId: string
+  /** The Plugin being drawn, whose own Framework Version is used; Edit HTML has none. */
+  pluginId?: string
+  /** The size of the image's document; never sent. */
   width: number
   height: number
   dither: boolean
@@ -22,8 +25,8 @@ export interface DevicePreviewTarget {
 }
 
 /** Builds the source from a target and the body HTML already drawn for it, so both callers assemble it the same way. */
-export function devicePreviewSourceOf(target: DevicePreviewTarget, html: string, dither = true, modifiers: ScreenModifiers = {}): DevicePreviewSource {
-  return { html, deviceModelName: target.model.name, paletteId: target.palette.id, width: target.model.width, height: target.model.height, dither, ...modifiers }
+export function devicePreviewSourceOf(target: DevicePreviewTarget, html: string, dither = true, modifiers: ScreenModifiers = {}, pluginId?: string): DevicePreviewSource {
+  return { html, deviceModelName: target.model.name, paletteId: target.palette.id, width: target.model.width, height: target.model.height, dither, ...modifiers, ...(pluginId === undefined ? {} : { pluginId }) }
 }
 
 export type DevicePreviewState
@@ -64,16 +67,19 @@ export function useDevicePreview(source: () => DevicePreviewSource | undefined) 
   })
 
   async function draw() {
-    const input = source()
-    if (!input)
+    const drawing = source()
+    if (!drawing)
       return
+    const { width, height, html, deviceModelName, paletteId, pluginId, dither, noScreenPadding, darkMode } = drawing
+    // A literal, so a key `DevicePreviewInput` lacks fails the type check instead of the API's whitelist.
+    const input: DevicePreviewInput = { html, deviceModelName, paletteId, pluginId, dither, noScreenPadding, darkMode }
     const mine = ++current
     state.value = { status: 'drawing' }
     try {
       const { blob, signal } = await devicePreview(input)
       if (mine !== current)
         return
-      const document = imageDocument(await blobToDataUrl(blob), input.width, input.height)
+      const document = imageDocument(await blobToDataUrl(blob), width, height)
       state.value = { status: 'drawn', document, signal, drawnAt: new Date() }
     }
     catch (error) {

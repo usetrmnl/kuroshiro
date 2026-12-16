@@ -3,6 +3,7 @@ import type { DevicePreviewSource } from '../useDevicePreview'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 import { effectScope } from 'vue'
+import { readDevicePreviewBody } from '@/testing/api/devicePreviewBody'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { useDevicePreview } from '../useDevicePreview'
 
@@ -24,7 +25,8 @@ function holdFirstDraw(first: () => Response) {
   let asked = 0
   let answer!: () => void
   const answered = new Promise<void>(resolve => (answer = resolve))
-  api.use(http.post(apiUrl('device-preview'), async () => {
+  api.use(http.post(apiUrl('device-preview'), async ({ request }) => {
+    await readDevicePreviewBody(request)
     asked += 1
     if (asked > 1)
       return png('skip')
@@ -35,6 +37,20 @@ function holdFirstDraw(first: () => Response) {
 }
 
 describe('the device preview\'s own drawing', () => {
+  it('sends what DevicePreviewInput has, the Plugin included, and keeps the size to itself', async () => {
+    const sent: unknown[] = []
+    api.use(http.post(apiUrl('device-preview'), async ({ request }) => {
+      sent.push(await readDevicePreviewBody(request))
+      return png('none')
+    }))
+    const { state, draw } = preview({ ...SOURCE, pluginId: 'weather' })
+
+    await draw()
+
+    expect(sent).toEqual([{ html: SOURCE.html, deviceModelName: 'og_png', paletteId: 'bw', pluginId: 'weather', dither: true }])
+    expect(state.value).toMatchObject({ status: 'drawn' })
+  })
+
   it('draws nothing while there is nothing to draw from', async () => {
     const asked: unknown[] = []
     api.use(http.post(apiUrl('device-preview'), ({ request }) => {

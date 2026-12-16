@@ -65,4 +65,30 @@ describe('building a Plugin', () => {
     await page.getByRole('img', { name: `On ${name}: Tide times` }).waitFor()
     await page.close()
   })
+
+  it('draws the Plugin as its Device shows it, from the Template section', { timeout: 120_000 }, async () => {
+    const device = await connectDevice(baseUrl, { mac: 'A4:C1:38:5F:0C:04' })
+    const devices = await (await fetch(new URL('api/devices', baseUrl))).json() as DeviceSummary[]
+    const { id, name } = devices.find(summary => summary.friendlyId === device.setup.friendly_id)!
+
+    const page = await browser.newPage()
+    await page.goto(new URL('plugins/new?way=poll', baseUrl).href)
+    await page.getByRole('textbox', { name: 'Name' }).fill('Moon phase')
+    await page.getByRole('button', { name: 'Create Plugin' }).click()
+    await page.getByRole('heading', { name: 'Moon phase', level: 1 }).waitFor()
+    await page.getByRole('button', { name: 'Save Plugin' }).click()
+    await page.getByText(/^Saved at/).waitFor()
+    const pluginUrl = page.url()
+
+    await page.goto(new URL(`devices/${id}/screens/new?kind=plugin`, baseUrl).href)
+    await page.getByRole('radio', { name: 'Moon phase' }).click()
+    await page.getByRole('button', { name: 'Assign Plugin' }).click()
+    await page.getByRole('region', { name: 'Moon phase', exact: true }).waitFor()
+
+    await page.goto(pluginUrl)
+    await page.getByRole('button', { name: `See it as ${name} shows it` }).click()
+    // The API's own PNG, wrapped in the plate's image document; a refusal would leave the failure line instead.
+    await expect.poll(() => drawn(page), { timeout: 30_000 }).toContain('<img src="data:image/png')
+    await page.close()
+  })
 })
