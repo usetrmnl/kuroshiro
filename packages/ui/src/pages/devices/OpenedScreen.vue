@@ -127,8 +127,10 @@ const place = computed(() => props.screens.findIndex(screen => screen.id === pro
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .preview {
-      max-width: 18.5rem;
+    /* The Plate's frame is an outline, outside its box, and the row's body clips at its own edge: the inset keeps the frame's sides inside it and leaves the caption on the column. */
+    .preview > .plate {
+      width: auto;
+      margin-inline: var(--rule-heavy-width);
     }
   }
 }

@@ -73,7 +73,8 @@ preference is followed with no script and `data-theme` on the root forces one si
 
   --rule: 1px solid var(--color-line);
   --rule-control: 1px solid var(--color-ink-soft);
-  --rule-heavy: 2px solid var(--color-ink);
+  --rule-heavy-width: 2px;
+  --rule-heavy: var(--rule-heavy-width) solid var(--color-ink);
   --focus-ring: 2px solid var(--color-ink);
   --focus-offset: 2px;
 
