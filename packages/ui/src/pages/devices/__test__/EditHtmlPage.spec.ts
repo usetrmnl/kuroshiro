@@ -2,6 +2,7 @@ import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { expectAccessible } from '@/testing/a11y'
+import { readDevicePreviewBody } from '@/testing/api/devicePreviewBody'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { mountApp } from '@/testing/app'
 import { arrived } from '@/testing/arrivals'
@@ -158,7 +159,7 @@ describe('edit HTML', () => {
       fakeFridgeNote()
       const requests: unknown[] = []
       api.use(http.post(apiUrl('device-preview'), async ({ request }) => {
-        requests.push(await request.json())
+        requests.push(await readDevicePreviewBody(request))
         return new HttpResponse('png', { headers: { 'Content-Type': 'image/png' } })
       }))
       const screen = await mountFridgeNote()
@@ -292,7 +293,8 @@ describe('edit HTML', () => {
       fakeFridgeNote()
       let release = () => {}
       const held = new Promise<void>(resolve => (release = resolve))
-      api.use(http.post(apiUrl('device-preview'), async () => {
+      api.use(http.post(apiUrl('device-preview'), async ({ request }) => {
+        await readDevicePreviewBody(request)
         await held
         return new HttpResponse('png-bytes', { headers: { 'Content-Type': 'image/png', 'X-Render-Signal': 'none' } })
       }))
@@ -316,7 +318,10 @@ describe('edit HTML', () => {
 
     it('reports a skip or hold Render Signal as a second line', async () => {
       fakeFridgeNote()
-      api.use(http.post(apiUrl('device-preview'), () => new HttpResponse('png', { headers: { 'Content-Type': 'image/png', 'X-Render-Signal': 'skip' } })))
+      api.use(http.post(apiUrl('device-preview'), async ({ request }) => {
+        await readDevicePreviewBody(request)
+        return new HttpResponse('png', { headers: { 'Content-Type': 'image/png', 'X-Render-Signal': 'skip' } })
+      }))
       const screen = await mountFridgeNote()
 
       await seeItButton(screen).click()
@@ -343,7 +348,10 @@ describe('edit HTML', () => {
 
     it('drops the device preview back to the browser drawing on an edit, and on "Back to the browser drawing"', async () => {
       fakeFridgeNote()
-      api.use(http.post(apiUrl('device-preview'), () => new HttpResponse('png', { headers: { 'Content-Type': 'image/png' } })))
+      api.use(http.post(apiUrl('device-preview'), async ({ request }) => {
+        await readDevicePreviewBody(request)
+        return new HttpResponse('png', { headers: { 'Content-Type': 'image/png' } })
+      }))
       const screen = await mountFridgeNote()
       await seeItButton(screen).click()
       await expect.poll(() => previewed()).toContain('<img src="data:image/png')
