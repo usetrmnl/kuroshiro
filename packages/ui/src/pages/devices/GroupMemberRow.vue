@@ -32,7 +32,7 @@ async function leave() {
   <li class="member-row">
     <div class="said">
       <h3 class="name">
-        <RouterLink :to="devicePath(member.id)">
+        <RouterLink class="row-link" :to="devicePath(member.id)">
           {{ member.name }}
         </RouterLink>
       </h3>

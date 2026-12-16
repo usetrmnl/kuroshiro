@@ -37,6 +37,22 @@ defineSlots<{
     color: var(--color-ink);
   }
 
+  /* At a coarse pointer the hit area grows to 44 px by a pseudo-element, so the layout does not move. */
+  @media (pointer: coarse) {
+    .back-link {
+      position: relative;
+    }
+
+    .back-link::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      top: 50%;
+      height: var(--hit-target);
+      transform: translateY(-50%);
+    }
+  }
+
   .mark {
     flex: none;
     width: var(--icon);
