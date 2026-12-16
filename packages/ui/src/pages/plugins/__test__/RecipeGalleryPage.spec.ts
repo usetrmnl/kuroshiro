@@ -5,6 +5,7 @@ import { expectAccessible } from '@/testing/a11y'
 import { mountApp } from '@/testing/app'
 import { buildPluginSummary, buildRecipeSummary } from '@/testing/fixtures/plugins'
 import { TRMNL_IMAGE_BUCKET } from '@/testing/images'
+import { withCoarsePointer } from '@/testing/media'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { answerPage, fakeGallery, IMPORTED, MOON_PHASE, mountGallery, pageOf, RECIPES, refuseWith } from './recipeGalleryHarness'
 
@@ -31,6 +32,21 @@ function numbered(from: number, count: number): RecipeSummary[] {
 }
 
 describe('the Recipe Gallery', () => {
+  it('makes "On trmnl.com" a 44 px target under a coarse pointer in the row "Import" already sets', async () => {
+    fakeGallery({ plugins: [] })
+    const screen = await mountGallery()
+    const first = card(screen, RECIPES[0].name)
+    await expect.element(first).toBeVisible()
+    const importButton = first.getByRole('button', { name: /^Import/ }).element()
+    const link = first.getByRole('link', { name: /on trmnl\.com$/ }).element()
+
+    await withCoarsePointer(async () => {
+      const box = link.getBoundingClientRect()
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(link.parentElement!.getBoundingClientRect().height).toBe(importButton.getBoundingClientRect().height)
+    })
+  })
+
   it('opens from "Import a Recipe" on the Plugins list', async () => {
     fakeGallery({ plugins: [buildPluginSummary()] })
     const screen = await mountApp({ at: '/plugins' })
