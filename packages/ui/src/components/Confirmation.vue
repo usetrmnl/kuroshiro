@@ -202,7 +202,7 @@ function close(event: Event) {
   /* A confirming label can carry a name the admin chose: the button never outgrows the dialog, and its label wraps, centred, with the padding a second line needs. */
   .buttons :deep(.button) {
     max-width: 100%;
-    padding-block: var(--space-2);
+    padding-block: var(--space-1);
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
