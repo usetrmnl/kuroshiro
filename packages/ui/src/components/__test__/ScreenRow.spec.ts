@@ -11,6 +11,7 @@ import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { elementsInSealColour } from '@/testing/sealColour'
 import { forceTheme, THEMES } from '@/testing/theme'
 import { resetViewport, resizeTo } from '@/testing/viewport'
+import InlineEdit from '../InlineEdit.vue'
 import ScreenRowGallery from '../ScreenRow.gallery.vue'
 import ScreenRow from '../ScreenRow.vue'
 import { SCREEN_KIND_LABELS } from '../screenRows'
@@ -532,6 +533,26 @@ describe('reordering screen rows', () => {
     await expect.poll(() => screen.container.querySelector('h3')!.checkVisibility()).toBe(false)
     await expect.element(screen.getByText('Plugin')).not.toBeVisible()
     await expect.element(screen.getByRole('region', { name: 'Calendar' })).toBeVisible()
+  })
+
+  it('on phone: the rename field spans the row while it is open, with Save and Cancel under it', async () => {
+    const renaming = ref(true)
+    const name = 'Living room window sill display (north side) in the hall'
+    const screen = await mount(defineComponent(() => () => h(ScreenRows<ScreenRead>, { items: SCREENS.slice(0, 1) }, {
+      default: ({ item }: { item: ScreenRead }) => h(ScreenRow, { value: item.id, name: item.name, state: item.state, renaming: renaming.value }, {
+        thumbnail: () => h('span', { style: 'display:block;width:96px;height:60px' }),
+        rename: () => h(InlineEdit, { 'editing': true, 'value': name, 'label': 'Name of Calendar', 'onUpdate:editing': (v: boolean) => (renaming.value = v) }),
+      }),
+    })))
+
+    await onPhone(async () => {
+      await resizeTo(390)
+      const input = screen.getByRole('textbox', { name: 'Name of Calendar' }).element().getBoundingClientRect()
+      expect(input.width).toBeGreaterThanOrEqual(340)
+      const save = screen.getByRole('button', { name: 'Save' }).element().getBoundingClientRect()
+      expect(save.top).toBeGreaterThanOrEqual(input.bottom)
+      await expectNoHorizontalOverflow()
+    })
   })
 
   it('is accessible and does not overflow in every state', async () => {

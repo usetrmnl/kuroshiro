@@ -38,5 +38,18 @@ function save() {
     width: 16rem;
     max-width: 100%;
   }
+
+  /* On phone the field is as wide as the column. */
+  @media (max-width: 820px) {
+    :deep(.line.line) {
+      display: flex;
+      width: 100%;
+    }
+
+    :deep(.name) {
+      flex: 1;
+      width: auto;
+    }
+  }
 }
 </style>

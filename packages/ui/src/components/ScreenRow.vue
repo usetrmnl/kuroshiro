@@ -74,6 +74,7 @@ watchEffect((onCleanup) => {
         {
           'sortable': rows.sortable.value,
           'passed-over': dimmed,
+          'renaming': renaming,
           'row-lifted': liftedBy,
           'row-drop-before': dropEdge === 'before',
           'row-drop-after': dropEdge === 'after',
@@ -300,6 +301,19 @@ watchEffect((onCleanup) => {
 
     .screen-row.sortable .row-body {
       --row-inside: var(--space-2) 0 var(--space-6);
+    }
+
+    /* While the name is edited the field takes the row's whole width, so what stands beside the name steps aside. */
+    .screen-row.renaming :is(.thumbnail, .nudge, .chevron) {
+      display: none;
+    }
+
+    .naming :deep(.inline-edit) {
+      display: flex;
+    }
+
+    .naming :deep(.input) {
+      flex: 1 1 100%;
     }
   }
 }
