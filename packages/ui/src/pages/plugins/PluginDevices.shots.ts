@@ -30,4 +30,15 @@ describe('the Devices of a Plugin', () => {
       },
     })
   })
+
+  it('with a Device whose name is 44 characters long', async () => {
+    await shootPluginPage('plugin-devices-long-name', {
+      at: '/plugins/weather',
+      plugin: weather,
+      shell: { devices: [...devices, buildDeviceSummary({ id: 'sill', name: 'Living room window sill display (north side)' })] },
+      assert: async (screen) => {
+        await expect.element(screen.getByRole('button', { name: 'Assign to Living room window sill display (north side)' })).toBeVisible()
+      },
+    })
+  })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import Button from '@/components/Button.vue'
 import Notice from '@/components/Notice.vue'
 import Textarea from '@/components/Textarea.vue'
@@ -53,9 +53,18 @@ watch(running, async () => {
   focusInput()
 })
 
+/** A touch keyboard has no Shift, so there Enter is a new line and only Send sends. Read when the key is pressed. */
+const coarse = window.matchMedia('(pointer: coarse)')
+const touchKeyboard = ref(coarse.matches)
+function followPointer() {
+  touchKeyboard.value = coarse.matches
+}
+coarse.addEventListener('change', followPointer)
+onScopeDispose(() => coarse.removeEventListener('change', followPointer))
+
 /** Enter sends and Shift+Enter is a new line. Enter that only confirms a composed character (an IME) does neither. */
 function sendOnEnter(event: KeyboardEvent) {
-  if (event.key !== 'Enter' || event.shiftKey || event.isComposing)
+  if (coarse.matches || event.key !== 'Enter' || event.shiftKey || event.isComposing)
     return
   event.preventDefault()
   send()
@@ -131,10 +140,11 @@ defineExpose({ startOver })
       aria-label="Message to the Assistant"
       placeholder="Ask for a Plugin, or for a change to one"
       rows="3"
+      enterkeyhint="enter"
       @keydown="sendOnEnter"
     />
     <div class="foot">
-      <p class="hint">
+      <p v-if="!touchKeyboard" class="hint">
         Enter sends, Shift and Enter starts a new line.
       </p>
       <Button v-if="running" @click="stop">
@@ -224,6 +234,10 @@ defineExpose({ startOver })
     align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
+  }
+
+  .foot > :last-child {
+    margin-inline-start: auto;
   }
 
   .hint {

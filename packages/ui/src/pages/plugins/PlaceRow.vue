@@ -9,8 +9,10 @@ defineSlots<{
 
 <template>
   <li class="place-row">
-    <span class="name"><slot name="name" /></span>
-    <span class="standing"><slot name="standing" /></span>
+    <span class="who">
+      <span class="name"><slot name="name" /></span>
+      <span class="standing"><slot name="standing" /></span>
+    </span>
     <span class="act"><slot name="act" /></span>
   </li>
 </template>
@@ -28,6 +30,11 @@ defineSlots<{
 
   .place-row + .place-row {
     border-top: var(--rule);
+  }
+
+  /* Wide: the grid below places the name and the standing itself. */
+  .who {
+    display: contents;
   }
 
   .name {
@@ -48,19 +55,27 @@ defineSlots<{
     justify-content: flex-end;
   }
 
+  /* Phone: the name and the standing stack and the action sits beside them. When both do not fit on one line the action drops to a line of its own, and it is never wider than the row. */
   @media (max-width: 820px) {
     .place-row {
-      grid-template-columns: minmax(0, 1fr) auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-4);
     }
 
-    .standing {
-      grid-row: 2;
-      grid-column: 1;
+    .who {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      gap: var(--space-1);
+      min-width: 0;
     }
 
     .act {
-      grid-row: 1 / 3;
-      grid-column: 2;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      margin-left: auto;
     }
   }
 }

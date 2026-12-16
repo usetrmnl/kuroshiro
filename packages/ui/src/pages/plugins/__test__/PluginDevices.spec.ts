@@ -323,4 +323,26 @@ describe('the Devices of a Plugin', () => {
     })
     await expectNoHorizontalOverflow()
   })
+
+  describe.each([390, 320])('a Device with a 44-character name at %i px', (width) => {
+    const longName = 'Living room window sill display (north side)'
+
+    it('keeps the name on at most two lines and the Assign button inside the window', async () => {
+      fakeWeather({}, [HALLWAY, KITCHEN, buildDeviceSummary({ id: 'sill', name: longName })])
+      await resizeTo(width, 844)
+      const screen = await mountPlugin()
+
+      const assign = button(screen, `Assign to ${longName}`)
+      await expect.element(assign).toBeVisible()
+      const row = document.querySelector('#devices .place-row:last-child')!
+      const name = row.querySelector('.name a')!
+      const lineHeight = Number.parseFloat(getComputedStyle(name).lineHeight)
+      expect(name.getBoundingClientRect().height).toBeLessThanOrEqual(lineHeight * 2 + 1)
+      const box = assign.element().getBoundingClientRect()
+      expect(box.left).toBeGreaterThanOrEqual(0)
+      expect(box.right).toBeLessThanOrEqual(document.documentElement.clientWidth)
+      expect(read(assign.element().querySelector('.label'))).toBe(`Assign to ${longName}`)
+      await expectNoHorizontalOverflow()
+    })
+  })
 })
