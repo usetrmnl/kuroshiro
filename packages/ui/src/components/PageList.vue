@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NavItem } from './navItem'
-import { useTemplateRef, watch, watchEffect } from 'vue'
+import { ref, useTemplateRef, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useCurrentNavItem } from './navItem'
 
@@ -28,11 +28,29 @@ function revealCurrent() {
 
 watch(current, revealCurrent, { flush: 'post' })
 
+/* Which edges of the row have more beyond them, so that edge can fade. */
+const moreBefore = ref(false)
+const moreAfter = ref(false)
+
+function updateEdges() {
+  const row = scroller.value
+  if (!row)
+    return
+  // Half a pixel of slack, as a fractional scroll position never quite reaches the end.
+  moreBefore.value = row.scrollLeft > 0.5
+  moreAfter.value = row.scrollLeft + row.clientWidth < row.scrollWidth - 0.5
+}
+
+function onResize() {
+  revealCurrent()
+  updateEdges()
+}
+
 // Observing also covers the first layout, a window that is narrowed into the row and links that change width when the face loads.
 watchEffect((onCleanup) => {
   if (!scroller.value || !pages.value)
     return
-  const observer = new ResizeObserver(revealCurrent)
+  const observer = new ResizeObserver(onResize)
   observer.observe(scroller.value)
   observer.observe(pages.value)
   onCleanup(() => observer.disconnect())
@@ -40,7 +58,14 @@ watchEffect((onCleanup) => {
 </script>
 
 <template>
-  <nav ref="scroller" class="page-list" :aria-label="label">
+  <nav
+    ref="scroller"
+    class="page-list"
+    :aria-label="label"
+    :data-more-before="moreBefore || undefined"
+    :data-more-after="moreAfter || undefined"
+    @scroll.passive="updateEdges"
+  >
     <ul ref="pages" class="pages">
       <li v-for="(item, index) in items" :key="item.label">
         <RouterLink
@@ -91,8 +116,22 @@ watchEffect((onCleanup) => {
   @media (max-width: 820px) {
     .page-list {
       border-bottom: var(--rule);
+      --page-list-fade: 2rem;
       overflow-x: auto;
       scrollbar-width: none;
+    }
+
+    /* The edge with more beyond it fades out. A mask does not take a tap from the link under it. */
+    .page-list[data-more-before] {
+      mask-image: linear-gradient(to right, transparent, #000 var(--page-list-fade));
+    }
+
+    .page-list[data-more-after] {
+      mask-image: linear-gradient(to left, transparent, #000 var(--page-list-fade));
+    }
+
+    .page-list[data-more-before][data-more-after] {
+      mask-image: linear-gradient(to right, transparent, #000 var(--page-list-fade), #000 calc(100% - var(--page-list-fade)), transparent);
     }
 
     /* As wide as its links, so the observer sees them widen. */

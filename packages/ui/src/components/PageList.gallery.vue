@@ -17,7 +17,7 @@ const pages: NavItem[] = [
 
 <template>
   <SpecimenRow>
-    <Specimen caption="current, hover, focus, the rest default. Below 820 px it is one row that scrolls sideways" wide>
+    <Specimen caption="current, hover, focus, the rest default. Below 820 px it is one row that scrolls sideways, and the edge with more beyond it fades (shot at the start, the middle and the end of the row in PageList.shots.ts)" wide>
       <RouteStage at="/instance/settings">
         <PageList
           class="list"

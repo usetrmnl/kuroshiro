@@ -18,20 +18,27 @@ const PAGES: NavItem[] = [
 
 const InstanceFrame = defineComponent(() => () => h(PageList, { label: 'Instance', items: PAGES }))
 
-// The gallery is shot at desktop width, where the page list is a column; the row it becomes below 820 px is shot here.
+// The gallery is shot at desktop width, where the page list is a column; the row it becomes below 820 px is shot here, at its start, middle and end.
+const ROW_STATES = [
+  { name: 'start', at: '/instance/settings', label: 'Instance Settings' },
+  { name: 'middle', at: '/instance/models', label: 'Device Models and Palettes' },
+  { name: 'end', at: '/instance/simulator', label: 'Device Simulator' },
+]
+
 describe('page list baselines', () => {
-  it.for(THEMES)('the row on a phone in %s', async (theme) => {
+  it.for(THEMES.flatMap(theme => ROW_STATES.map(state => ({ theme, ...state }))))('the row on a phone at its $name in $theme', async ({ theme, name, at, label }) => {
     await resizeTo(VIEWPORTS.phone.width, VIEWPORTS.phone.height)
     try {
       const screen = await mountPage({
         routes: PAGES.map(page => ({ path: page.to as string, component: InstanceFrame })),
-        at: '/instance/simulator',
+        at,
         theme,
       })
       const nav = screen.getByRole('navigation', { name: 'Instance' })
-      await expect.element(nav.getByRole('link', { name: 'Device Simulator' })).toHaveAttribute('aria-current', 'page')
+      await expect.element(nav.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')
+      await expect.poll(() => nav.element().hasAttribute('data-more-after') || nav.element().hasAttribute('data-more-before')).toBe(true)
 
-      await expectScreenshot(nav, `page-list-row-${theme}`)
+      await expectScreenshot(nav, `page-list-row-${name}-${theme}`)
     }
     finally {
       await resetViewport()
