@@ -1,3 +1,4 @@
+import type { AssistantScreen } from './assistantHarness'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -7,6 +8,7 @@ import { fakeShellReads, mountApp } from '@/testing/app'
 import { buildInstanceFacts } from '@/testing/fixtures/instance'
 import { withCoarsePointer } from '@/testing/media'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
+import { resetViewport, resizeTo } from '@/testing/viewport'
 import { EXAMPLE_PROMPTS } from '../assistantWording'
 import { afterSteps, announced, ask, called, calling, ended, fakeAssistant, input, mountAssistant, reasoned, refused, RENDERED, said, spoken, toolCalls, turnEnded } from './assistantHarness'
 
@@ -787,5 +789,57 @@ describe('the Assistant page', () => {
 
     await expectAccessible()
     await expectNoHorizontalOverflow()
+  })
+
+  describe('the composer on a phone', () => {
+    const composerOf = (screen: AssistantScreen) => screen.container.querySelector('form.composer')!
+
+    it('rests at most 72 px high, with all example prompts above it and Send beside the field', async () => {
+      fakeAssistant()
+      await resizeTo(390, 844)
+      try {
+        const screen = await mountAssistant()
+        const composer = composerOf(screen).getBoundingClientRect()
+        expect(composer.height).toBeLessThanOrEqual(72)
+        for (const prompt of EXAMPLE_PROMPTS)
+          expect(screen.getByRole('button', { name: prompt }).element().getBoundingClientRect().bottom).toBeLessThanOrEqual(composer.top)
+
+        const send = screen.getByRole('button', { name: 'Send' }).element().getBoundingClientRect()
+        const field = input(screen).element().getBoundingClientRect()
+        expect(send.height).toBeGreaterThanOrEqual(44)
+        expect(send.left).toBeGreaterThanOrEqual(field.right)
+        expect(send.top).toBeLessThan(field.bottom)
+        await expectAccessible()
+      }
+      finally {
+        await resetViewport()
+      }
+    })
+
+    it('grows with what is typed, then scrolls inside itself with Send in view', async () => {
+      fakeAssistant()
+      await resizeTo(390, 844)
+      try {
+        const screen = await mountAssistant()
+        const field = input(screen).element() as HTMLTextAreaElement
+        const rest = field.getBoundingClientRect().height
+        await input(screen).click()
+        await userEvent.keyboard('1{Shift>}{Enter}{/Shift}2')
+        await expect.poll(() => field.getBoundingClientRect().height).toBeGreaterThan(rest)
+        const two = field.getBoundingClientRect().height
+
+        await userEvent.keyboard('{Shift>}{Enter}{/Shift}3{Shift>}{Enter}{/Shift}4{Shift>}{Enter}{/Shift}5{Shift>}{Enter}{/Shift}6')
+        await expect.poll(() => field.getBoundingClientRect().height).toBeGreaterThan(two)
+        const six = field.getBoundingClientRect().height
+        await userEvent.keyboard('{Shift>}{Enter}{/Shift}7{Shift>}{Enter}{/Shift}8')
+        await expect.poll(() => field.scrollHeight).toBeGreaterThan(field.clientHeight)
+        expect(field.getBoundingClientRect().height).toBeLessThan(six + 60)
+        const send = screen.getByRole('button', { name: 'Send' }).element().getBoundingClientRect()
+        expect(send.bottom).toBeLessThanOrEqual(window.innerHeight)
+      }
+      finally {
+        await resetViewport()
+      }
+    })
   })
 })
