@@ -215,6 +215,55 @@ describe('the weekdays', () => {
   })
 })
 
+describe('a range that does not fit on one line', () => {
+  const box = (element: Element) => element.getBoundingClientRect()
+
+  async function expectStackedInLine(pair: Locator) {
+    const [first, second] = [...pair.element().querySelectorAll('input')]
+    expect(box(second).top).toBeGreaterThan(box(first).bottom - 1)
+    expect(box(second).left).toBeCloseTo(box(first).left, 0)
+    expect(box(second).width).toBeCloseTo(box(first).width, 0)
+  }
+
+  it('puts the two dates on two lines whose fields have the same left edge and width at 390 px', async () => {
+    await resizeTo(390)
+    const { editor } = await openedPhoto({ ...WEEKDAY_MORNINGS, startDate: '2026-10-01', endDate: '2026-10-07' })
+
+    await expectStackedInLine(dates(editor))
+  })
+
+  it('puts the two times on two lines whose fields have the same left edge and width, and "All day" on its own line, at 320 px', async () => {
+    await resizeTo(320)
+    const { editor } = await openedPhoto(WEEKDAY_MORNINGS)
+
+    const pair = hours(editor)
+    await expectStackedInLine(pair)
+    const allDay = pair.getByRole('checkbox', { name: 'All day' }).element().closest('label')!
+    const [, second] = [...pair.element().querySelectorAll('input')]
+    expect(box(allDay).top).toBeGreaterThanOrEqual(box(second).bottom - 1)
+  })
+
+  it('keeps the two times on one line where they fit', async () => {
+    await resizeTo(390)
+    const { editor } = await openedPhoto(WEEKDAY_MORNINGS)
+
+    const [first, second] = [...hours(editor).element().querySelectorAll('input')]
+    expect(box(second).top).toBe(box(first).top)
+  })
+
+  it.for([320, 375, 390, 600, 820, 1280])('never leaves the fields of a range out of line at %i px', async (width) => {
+    await resizeTo(width)
+    const { editor } = await openedPhoto({ ...WEEKDAY_MORNINGS, startDate: '2026-10-01', endDate: '2026-10-07' })
+
+    for (const pair of [dates(editor), hours(editor)]) {
+      expect(pair.element().scrollWidth).toBeLessThanOrEqual(pair.element().clientWidth)
+      const [first, second] = [...pair.element().querySelectorAll('input')]
+      if (box(second).top !== box(first).top)
+        await expectStackedInLine(pair)
+    }
+  })
+})
+
 describe('a save that did not go through', () => {
   it('is saved together with the next change', async () => {
     const { faked, editor } = await openedPhoto(WEEKDAY_MORNINGS)

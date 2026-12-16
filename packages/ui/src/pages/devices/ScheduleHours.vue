@@ -50,14 +50,16 @@ function commit() {
 
 <template>
   <div class="schedule-hours">
-    <div class="pair" role="group" aria-label="Hours">
-      <template v-if="!allDay">
-        <label class="end">From <TimeInput v-model="from" @commit="commit" /></label>
-        <label class="end">to <TimeInput v-model="to" @commit="commit" /></label>
-      </template>
-      <Checkbox :model-value="allDay" @update:model-value="setAllDay">
-        All day
-      </Checkbox>
+    <div class="range">
+      <div class="pair" role="group" aria-label="Hours">
+        <template v-if="!allDay">
+          <label class="end">From <TimeInput v-model="from" @commit="commit" /></label>
+          <label class="end">to <TimeInput v-model="to" @commit="commit" /></label>
+        </template>
+        <Checkbox class="all-day" :model-value="allDay" @update:model-value="setAllDay">
+          All day
+        </Checkbox>
+      </div>
     </div>
     <p v-if="crosses" class="note">
       This window crosses midnight.
@@ -73,9 +75,12 @@ function commit() {
     min-width: 0;
   }
 
+  .range {
+    container-type: inline-size;
+  }
+
   .pair {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-3);
   }
@@ -84,6 +89,25 @@ function commit() {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  /* Too narrow for both times and "All day" on one line: two lines whose fields start at the same x and share a width, "All day" under them. */
+  @container (inline-size < 22rem) {
+    .pair {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .end {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+    }
+
+    .all-day {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
   }
 
   .note {
