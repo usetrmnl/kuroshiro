@@ -3,6 +3,7 @@ import type { PluginFieldInput } from 'kuroshiro-shared'
 import { computed, nextTick } from 'vue'
 import Button from '@/components/Button.vue'
 import Icon from '@/components/Icon.vue'
+import FieldDescription from '@/patterns/FieldDescription.vue'
 import FieldValueControl from './FieldValueControl.vue'
 import { fieldControl, fieldValueNote, isClearable } from './pluginFieldValues'
 import { fieldId } from './pluginPage'
@@ -64,7 +65,7 @@ async function clear() {
       {{ note }}
     </p>
     <p v-if="field.description" :id="`${id}-help`" class="help">
-      {{ field.description }}
+      <FieldDescription :description="field.description" />
     </p>
     <p v-if="field.attributes?.hint" :id="`${id}-hint`" class="help hint">
       {{ field.attributes.hint }}
