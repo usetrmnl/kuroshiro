@@ -244,8 +244,9 @@ defineExpose({ startOver })
     background: var(--color-paper);
   }
 
+  /* Three lines in the wide layout; the field's one row is what lets a phone start at a single line. */
   .composer :deep(.textarea) {
-    min-height: 4.5rem;
+    min-height: calc(3lh + 2 * var(--space-2) + 2px);
   }
 
   .foot {
