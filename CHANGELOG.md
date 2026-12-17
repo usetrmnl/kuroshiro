@@ -1,5 +1,57 @@
 # Changelog
 
+## [0.27.0](https://github.com/usetrmnl/kuroshiro/compare/kuroshiro-v0.26.0...kuroshiro-v0.27.0) (2026-12-17)
+
+
+### Features
+
+* **api:** MCP Server at /mcp behind an Instance Setting, with five Plugin tools ([#1817](https://github.com/usetrmnl/kuroshiro/issues/1817)) ([f3cb718](https://github.com/usetrmnl/kuroshiro/commit/f3cb718088654f9faadc96a2c9c63e3e5a9bd689))
+* **api:** render-plugin MCP tool answers a draft's PNG or its Liquid error ([#1819](https://github.com/usetrmnl/kuroshiro/issues/1819)) ([9bc0ea1](https://github.com/usetrmnl/kuroshiro/commit/9bc0ea1af661ca6ee19d2d7d30ca280cb50314b7))
+* **api:** the Assistant's chat route on the AI SDK with the six Plugin tools ([#1828](https://github.com/usetrmnl/kuroshiro/issues/1828)) ([e212ca4](https://github.com/usetrmnl/kuroshiro/commit/e212ca4d1749c03a1bbf6be4aa14b665714e4de5))
+* **api:** the Assistant's provider Settings, model suggestions and the connection test ([#1827](https://github.com/usetrmnl/kuroshiro/issues/1827)) ([1d6d7aa](https://github.com/usetrmnl/kuroshiro/commit/1d6d7aa27a67b5f3d7fd59bc0fe26e1522734314))
+* **assistant:** an addendum to the system prompt says the model does not see a render ([#1854](https://github.com/usetrmnl/kuroshiro/issues/1854)) ([dea8d35](https://github.com/usetrmnl/kuroshiro/commit/dea8d35715a42e85919db43cd57bd844c3ffa96a))
+* **ui:** shorten the Upload Firmware Device Model checklist ([#1885](https://github.com/usetrmnl/kuroshiro/issues/1885)) ([fb63b6a](https://github.com/usetrmnl/kuroshiro/commit/fb63b6adcdbe131bb970f9e46973ebe4a8415801))
+* **ui:** the Assistant page, with its navigation entry, tool calls, renders and Markdown replies ([#1830](https://github.com/usetrmnl/kuroshiro/issues/1830)) ([229ee7f](https://github.com/usetrmnl/kuroshiro/commit/229ee7fabb7b4a6f32ae7cd97dea04036e02c689))
+* **ui:** the Assistant section on Instance Settings, with model suggestions and a connection test ([#1829](https://github.com/usetrmnl/kuroshiro/issues/1829)) ([d0ee630](https://github.com/usetrmnl/kuroshiro/commit/d0ee63041740275e554d257108b6a583552ec101)), refs [#1825](https://github.com/usetrmnl/kuroshiro/issues/1825)
+* **ui:** the Instance page list on a phone fades the edge that has more beyond it ([#1887](https://github.com/usetrmnl/kuroshiro/issues/1887)) ([bfd2129](https://github.com/usetrmnl/kuroshiro/commit/bfd212913cd4a904d2f52b74783ff8f4d98aee67))
+* **ui:** the MCP Server row on Instance Settings, with the address and a client configuration to copy ([#1820](https://github.com/usetrmnl/kuroshiro/issues/1820)) ([1857975](https://github.com/usetrmnl/kuroshiro/commit/1857975ed61351237e410f0dc2685b04999e4240))
+
+
+### Bug Fixes
+
+* **api:** an unexpected tool error is answered as a fixed sentence, not sent to the provider ([#1852](https://github.com/usetrmnl/kuroshiro/issues/1852)) ([293a3df](https://github.com/usetrmnl/kuroshiro/commit/293a3dfed671bd0fc087363ac36e6219ae9f49a7)), refs [#1836](https://github.com/usetrmnl/kuroshiro/issues/1836)
+* **api:** refuse an Assistant base URL that is not an absolute http or https URL ([#1851](https://github.com/usetrmnl/kuroshiro/issues/1851)) ([3cea374](https://github.com/usetrmnl/kuroshiro/commit/3cea374d5dcb1c9164ab995b3c34b8ac63c022e2))
+* **api:** route the Assistant's provider requests through the demo-mode private-address guard ([#1842](https://github.com/usetrmnl/kuroshiro/issues/1842)) ([5f6b239](https://github.com/usetrmnl/kuroshiro/commit/5f6b239b06a6f95fe3d15492ea4440519e14c121))
+* **api:** the Assistant ends a turn with an error when the provider drops mid-stream or does not answer ([#1843](https://github.com/usetrmnl/kuroshiro/issues/1843)) ([31f7ef4](https://github.com/usetrmnl/kuroshiro/commit/31f7ef45e846e4080ea2caaf6274b783759425f4))
+* **api:** the Assistant's connection test sends no token cap ([#1844](https://github.com/usetrmnl/kuroshiro/issues/1844)) ([eb36f93](https://github.com/usetrmnl/kuroshiro/commit/eb36f93fe418a96d9550b01c52e437f220e0b515))
+* **api:** warn when a redacted Assistant API key is dropped on import ([#1849](https://github.com/usetrmnl/kuroshiro/issues/1849)) ([1cbb899](https://github.com/usetrmnl/kuroshiro/commit/1cbb89908a3cb8da942e645ab87f8f35b1b12dab))
+* **assistant:** a render's image stays in the browser and the chat route's body limit comes down to 4 MiB ([#1840](https://github.com/usetrmnl/kuroshiro/issues/1840)) ([#1846](https://github.com/usetrmnl/kuroshiro/issues/1846)) ([4c0d4fd](https://github.com/usetrmnl/kuroshiro/commit/4c0d4fd55f5a50c5da630c3a6186f23e4c29adc4))
+* the Showcase Archive's Dad Joke names no Recipe, and a refused Recipe Update Check draws no empty section ([#1908](https://github.com/usetrmnl/kuroshiro/issues/1908)) ([74bd15e](https://github.com/usetrmnl/kuroshiro/commit/74bd15e898b7e2cc37fb4ba7da2e8978b0ce1c4b))
+* **ui:** a Confirmation's confirm button wraps inside the dialog on a phone ([#1889](https://github.com/usetrmnl/kuroshiro/issues/1889)) ([d042c13](https://github.com/usetrmnl/kuroshiro/commit/d042c137ebd84b147051dd7de74739a7c0163c26))
+* **ui:** a Device Log entry gives its message the whole row on a phone ([#1893](https://github.com/usetrmnl/kuroshiro/issues/1893)) ([718e137](https://github.com/usetrmnl/kuroshiro/commit/718e137967209c958f29b59661ee83397eb1ff92))
+* **ui:** a long Device name no longer collapses the Devices rows of a Plugin's page on a phone ([#1897](https://github.com/usetrmnl/kuroshiro/issues/1897)) ([1ca9aff](https://github.com/usetrmnl/kuroshiro/commit/1ca9aff2c214cb0595e47c8c6764a23618d9a2c4))
+* **ui:** a long Device name no longer squeezes a Device Model's or Palette's name on a phone ([#1883](https://github.com/usetrmnl/kuroshiro/issues/1883)) ([b658832](https://github.com/usetrmnl/kuroshiro/commit/b658832f1bee5683971a1e469151e5e656932434))
+* **ui:** a Plugin's Framework version field no longer cuts its placeholder on a phone ([#1905](https://github.com/usetrmnl/kuroshiro/issues/1905)) ([7e729d8](https://github.com/usetrmnl/kuroshiro/commit/7e729d88d982ff46104dc63ccf2efc77a5cbdf4e))
+* **ui:** a Recipe's field description shows its text and links, not its markup ([#1906](https://github.com/usetrmnl/kuroshiro/issues/1906)) ([0d5df23](https://github.com/usetrmnl/kuroshiro/commit/0d5df238552342f8691897148c671f261aefd7ec)), refs [#1881](https://github.com/usetrmnl/kuroshiro/issues/1881)
+* **ui:** a Schedule's date and hour ranges line up on a phone ([#1896](https://github.com/usetrmnl/kuroshiro/issues/1896)) ([f274cdd](https://github.com/usetrmnl/kuroshiro/commit/f274cdd3f626fa3ea775f2e0bc3347bb75b890b7))
+* **ui:** an Assistant answer's Markdown table keeps its words whole and scrolls sideways on a phone ([#1901](https://github.com/usetrmnl/kuroshiro/issues/1901)) ([c8247ae](https://github.com/usetrmnl/kuroshiro/commit/c8247ae38fce437b84ff49d01132080267c3202c))
+* **ui:** an opened Screen's preview keeps the whole frame on a phone ([#1891](https://github.com/usetrmnl/kuroshiro/issues/1891)) ([7e99703](https://github.com/usetrmnl/kuroshiro/commit/7e9970393fbefd73b5112c8f9e5d3fdcdf90d2b9))
+* **ui:** Assistant composer keeps Enter a new line under a coarse pointer ([#1900](https://github.com/usetrmnl/kuroshiro/issues/1900)) ([3dc279c](https://github.com/usetrmnl/kuroshiro/commit/3dc279c85aaae41350aa9bc8a0574c8ccc109e81)), refs [#1875](https://github.com/usetrmnl/kuroshiro/issues/1875)
+* **ui:** back links, a member's name and "On trmnl.com" are 44 px high under a coarse pointer ([#1892](https://github.com/usetrmnl/kuroshiro/issues/1892)) ([f0149d0](https://github.com/usetrmnl/kuroshiro/commit/f0149d0cb9defe942919e5413ee4b7bb26c25722))
+* **ui:** the Assistant page keeps the focus in the input and tells a screen reader how a turn ended ([#1847](https://github.com/usetrmnl/kuroshiro/issues/1847)) ([a7a9912](https://github.com/usetrmnl/kuroshiro/commit/a7a99128c5b5ffbfd4d888221c62dd2c0258d256))
+* **ui:** the Assistant page says how a turn ended that left no reply, and words three failures as what they are ([#1850](https://github.com/usetrmnl/kuroshiro/issues/1850)) ([d683845](https://github.com/usetrmnl/kuroshiro/commit/d6838459027531ac21b12f421f295d1b229c5c08))
+* **ui:** the Assistant's composer is one row high on a phone ([#1903](https://github.com/usetrmnl/kuroshiro/issues/1903)) ([d35363b](https://github.com/usetrmnl/kuroshiro/commit/d35363b1bd6ed1fcdf07f18e27ad0a8298f5ffc5))
+* **ui:** the Assistant's tool call names, kept draft, sanitised attributes and two wordings ([#1848](https://github.com/usetrmnl/kuroshiro/issues/1848)) ([829d1bf](https://github.com/usetrmnl/kuroshiro/commit/829d1bf1a86b2a64e0439a32695c5f2b6e0307ea))
+* **ui:** the bar fits a 320 px window with the Alert indicator and Sign out ([#1884](https://github.com/usetrmnl/kuroshiro/issues/1884)) ([e498429](https://github.com/usetrmnl/kuroshiro/commit/e4984292bcbd1e9c0b211baa8fccd6c92c34b743))
+* **ui:** the bottom tabs mark Devices as current on a Device Group's pages ([#1890](https://github.com/usetrmnl/kuroshiro/issues/1890)) ([008c0cb](https://github.com/usetrmnl/kuroshiro/commit/008c0cb85b91efb60796e63086d73e24c08b6fe4))
+* **ui:** the code editor gives a phone's width to the code and drops the keyboard hint on touch ([#1902](https://github.com/usetrmnl/kuroshiro/issues/1902)) ([00c2a8f](https://github.com/usetrmnl/kuroshiro/commit/00c2a8f498f4e966abb30e6a4a8195ec9eb264de))
+* **ui:** the device preview sends only what the API accepts ([#1898](https://github.com/usetrmnl/kuroshiro/issues/1898)) ([880707e](https://github.com/usetrmnl/kuroshiro/commit/880707e2622bb5f14390b5ac144f10c52b85cc15))
+* **ui:** the fields that rename a Screen and name a Device fill the width on a phone ([#1895](https://github.com/usetrmnl/kuroshiro/issues/1895)) ([a371607](https://github.com/usetrmnl/kuroshiro/commit/a371607509f69f89f79abd2f841f459814e62c64))
+* **ui:** the SaveBar is one row of at most 64 px on a phone ([#1904](https://github.com/usetrmnl/kuroshiro/issues/1904)) ([a169d85](https://github.com/usetrmnl/kuroshiro/commit/a169d8589d6b9afd9e02ce1dc2e0e9dfe7d515ac))
+* **ui:** the Schedule editor fits a 320 px phone ([#1888](https://github.com/usetrmnl/kuroshiro/issues/1888)) ([3cd0206](https://github.com/usetrmnl/kuroshiro/commit/3cd020646f5c8a9d29b24e870da2780c7072ef7a))
+* **ui:** the top bar scrolls away on a landscape phone ([#1886](https://github.com/usetrmnl/kuroshiro/issues/1886)) ([3dced06](https://github.com/usetrmnl/kuroshiro/commit/3dced06f453c94ec00b73d548ec37184b7bb1674))
+* **ui:** typing into a long select replaces its label and filters ([#1899](https://github.com/usetrmnl/kuroshiro/issues/1899)) ([370d055](https://github.com/usetrmnl/kuroshiro/commit/370d0559d6b9106293fc40caddb5639a70e28325))
+
 ## [0.26.0](https://github.com/usetrmnl/kuroshiro/compare/kuroshiro-v0.25.0...kuroshiro-v0.26.0) (2026-11-25)
 
 
