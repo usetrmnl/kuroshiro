@@ -31,7 +31,9 @@ describe('the Device Group page', () => {
   it('makes a member\'s name a 44 px target under a coarse pointer', async () => {
     fakeDownstairs()
     const screen = await mountGroup()
-    const link = main(screen).getByRole('list', { name: 'Devices in the Group' }).getByRole('link', { name: 'Kitchen' }).element()
+    const member = main(screen).getByRole('list', { name: 'Devices in the Group' }).getByRole('link', { name: 'Kitchen' })
+    await expect.element(member).toBeVisible()
+    const link = member.element()
 
     await withCoarsePointer(async () => {
       const box = link.getBoundingClientRect()
