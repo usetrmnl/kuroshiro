@@ -55,9 +55,9 @@ Each call the model makes is a bordered line in the reply, in the order the call
 
 ### The composer
 
-A textarea named "Message to the Assistant", placeholder "Ask for a Plugin, or for a change to one", over the line "Enter sends, Shift and Enter starts a new line." and the primary button "Send".
+A textarea named "Message to the Assistant", placeholder "Ask for a Plugin, or for a change to one", over the line "Enter sends, Shift and Enter starts a new line." (not shown under a coarse pointer) and the primary button "Send".
 
-- Enter or "Send" sends the message, empties the input and leaves the focus in it, whether the button was pressed by mouse or by keyboard. A message of nothing but white space is not sent.
+- Enter or "Send" sends the message (under a coarse pointer, a touch keyboard with no Shift, Enter is a new line and only "Send" sends; the textarea has `enterkeyhint="enter"`), empties the input and leaves the focus in it, whether the button was pressed by mouse or by keyboard. A message of nothing but white space is not sent.
 - **While a turn runs** the button is "Stop", plain, and the line "The Assistant is working" with the loading mark stands over the composer. What is typed meanwhile stays in the input; Enter does not send it.
 - **"Stop"** ends the turn and gives the input the focus: the request is aborted, which ends the provider's request. What had arrived stays. A tool call it cut off stays in the conversation as "Stopped while …" and is left out of what the model is sent on the next turn.
 - **A turn that ends while "Stop" has the focus** gives it to the input, since "Send" takes the place of "Stop". A focus anywhere outside the composer stays where it is. "Try again" on a failed turn, which leaves the page with its notice, gives the input the focus too.
