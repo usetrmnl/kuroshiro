@@ -5,6 +5,7 @@ import { expectAccessible } from '@/testing/a11y'
 import { api, apiErrorResponse, apiUrl } from '@/testing/api/server'
 import { fakeShellReads, mountApp } from '@/testing/app'
 import { buildInstanceFacts } from '@/testing/fixtures/instance'
+import { withCoarsePointer } from '@/testing/media'
 import { expectNoHorizontalOverflow } from '@/testing/overflow'
 import { resetViewport, resizeTo } from '@/testing/viewport'
 import { EXAMPLE_PROMPTS } from '../assistantWording'
@@ -113,6 +114,25 @@ describe('the Assistant page', () => {
 
       await expect.poll(() => spoken(screen)).toEqual(['You Two lines', 'Assistant Done.'])
       expect(faked.turns[0]!.map(message => message.parts)).toEqual([[{ type: 'text', text: 'Two\nlines' }]])
+    })
+
+    it('keeps Enter a new line, hides the hint and sends only on Send under a coarse pointer', async () => {
+      const faked = fakeAssistant()
+      const screen = await mountAssistant()
+
+      await withCoarsePointer(async () => {
+        await input(screen).click()
+        await userEvent.keyboard('first line{Enter}second')
+
+        expect(faked.turns).toHaveLength(0)
+        await expect.element(input(screen)).toHaveValue('first line\nsecond')
+        expect(screen.getByText('Enter sends, Shift and Enter starts a new line.').query()).toBeNull()
+        expect(input(screen).element().getAttribute('enterkeyhint')).toBe('enter')
+
+        await screen.getByRole('button', { name: 'Send' }).click()
+        await expect.poll(() => spoken(screen)).toEqual(['You first line second', 'Assistant Done.'])
+        expect(faked.turns[0]!.map(message => message.parts)).toEqual([[{ type: 'text', text: 'first line\nsecond' }]])
+      })
     })
 
     it('sends the whole conversation with each turn', async () => {
