@@ -16,8 +16,6 @@ export interface ShowcasePlugin {
   name: string
   description: string
   refreshInterval: number
-  /** Set on the Dad Joke Plugin to show a Recipe-imported Plugin in the showcase; not a real trmnl.com Recipe id. */
-  sourceRecipeId: string | null
   dataSources: ShowcaseDataSource[]
   templateId: string
   liquidMarkup: string
@@ -28,7 +26,6 @@ export const WEATHER_PLUGIN: ShowcasePlugin = {
   name: 'Open-Meteo Weather',
   description: 'Current temperature for Berlin from Open-Meteo\'s public forecast API — no API key required.',
   refreshInterval: 30,
-  sourceRecipeId: null,
   dataSources: [
     {
       id: 'a7ed35f2-a0e3-4c3c-b930-0e066699f49f',
@@ -54,7 +51,6 @@ export const COUNTDOWN_PLUGIN: ShowcasePlugin = {
   name: 'Countdown',
   description: 'Days remaining until a fixed date, computed in the template from a literal Data Source — no network request.',
   refreshInterval: 60,
-  sourceRecipeId: null,
   dataSources: [
     {
       id: '055ad61a-de68-40e0-8e9f-d2f2fd0a29bb',
@@ -81,9 +77,8 @@ export const COUNTDOWN_PLUGIN: ShowcasePlugin = {
 export const JOKE_PLUGIN: ShowcasePlugin = {
   id: '195cf50a-f8aa-42f2-8282-a9a0be2b4169',
   name: 'Dad Joke',
-  description: 'A random joke from icanhazdadjoke.com\'s public API, standing in for a Plugin imported from a Recipe.',
+  description: 'A random joke from icanhazdadjoke.com\'s public API.',
   refreshInterval: 60,
-  sourceRecipeId: 'kuroshiro-showcase-dad-joke',
   dataSources: [
     {
       id: 'a1be24ee-c914-436b-9444-895c1d4c029f',
