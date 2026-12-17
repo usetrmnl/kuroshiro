@@ -25,14 +25,17 @@ const back = computed(() => ({ label: load.data?.name ?? 'Plugin', to: pluginPat
   </MissingPage>
   <template v-else>
     <TitleLine :title="load.data?.name ?? 'Plugin'" :back="back" />
-    <PageSection class="check" title="Recipe Update Check">
-      <LoadBody v-slot="{ data }" :load="load" :loading="`Loading ${called}`" :failed="`Could not load ${called}.`">
-        <RecipeUpdateCheck v-if="data.recipe" :key="data.id" :plugin="data" :recipe="data.recipe" />
-        <RecipeCheckEmpty v-else title="Not from a Recipe" :plugin="data">
+    <PageSection v-if="load.data === undefined" class="check" title="Recipe Update Check">
+      <LoadBody :load="load" :loading="`Loading ${called}`" :failed="`Could not load ${called}.`" />
+    </PageSection>
+    <LoadBody v-else v-slot="{ data }" :load="load" :loading="`Loading ${called}`" :failed="`Could not load ${called}.`">
+      <RecipeUpdateCheck v-if="data.recipe" :key="data.id" :plugin="data" :recipe="data.recipe" />
+      <PageSection v-else class="check" title="Recipe Update Check">
+        <RecipeCheckEmpty title="Not from a Recipe" :plugin="data">
           {{ data.name }} was not imported from a Recipe, so there is nothing to check.
         </RecipeCheckEmpty>
-      </LoadBody>
-    </PageSection>
+      </PageSection>
+    </LoadBody>
   </template>
 </template>
 

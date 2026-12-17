@@ -3,6 +3,7 @@ import type { PluginDetail } from 'kuroshiro-shared'
 import { computed, onMounted } from 'vue'
 import Notice from '@/components/Notice.vue'
 import LoadingLine from '@/patterns/LoadingLine.vue'
+import PageSection from '@/patterns/PageSection.vue'
 import RecipeCheckEmpty from './RecipeCheckEmpty.vue'
 import RecipeName from './RecipeName.vue'
 import { recipeDay } from './recipeUpdate'
@@ -26,9 +27,6 @@ const since = computed(() => recipeDay(preview.value?.snapshotTakenAt ?? props.r
 </script>
 
 <template>
-  <LoadingLine :shown="check.state.step === 'running'">
-    Downloading the Recipe <RecipeName :recipe="recipeNow" /> from TRMNL and comparing
-  </LoadingLine>
   <Notice
     v-if="check.state.step === 'failed'"
     title="Could not download the Recipe."
@@ -36,32 +34,41 @@ const since = computed(() => recipeDay(preview.value?.snapshotTakenAt ?? props.r
     action="Try again"
     @act="check.run"
   />
-  <RecipeCheckEmpty v-else-if="check.state.step === 'notFromRecipe'" title="Not from a Recipe" :plugin="plugin">
-    {{ plugin.name }} was not imported from a Recipe, so there is nothing to check.
-  </RecipeCheckEmpty>
-  <template v-else-if="preview">
-    <Notice v-if="check.changedAgain" class="changed-again" title="The Recipe changed again while you were reading." reason="This is the new comparison." />
-    <RecipeCheckEmpty v-if="preview.items.length === 0" title="Nothing to apply" :plugin="plugin">
-      The Recipe <RecipeName :recipe="recipeNow" /> has not changed since {{ plugin.name }} last took it over, on {{ since }}. Your own changes to {{ plugin.name }} are untouched.
+  <PageSection v-else class="check" title="Recipe Update Check">
+    <LoadingLine :shown="check.state.step === 'running'">
+      Downloading the Recipe <RecipeName :recipe="recipeNow" /> from TRMNL and comparing
+    </LoadingLine>
+    <RecipeCheckEmpty v-if="check.state.step === 'notFromRecipe'" title="Not from a Recipe" :plugin="plugin">
+      {{ plugin.name }} was not imported from a Recipe, so there is nothing to check.
     </RecipeCheckEmpty>
-    <template v-else>
-      <RecipeUpdateItems v-model:checked="check.checked" :preview="preview" :plugin-name="plugin.name" :since="since" />
-      <RecipeUpdateFoot
-        :plugin-id="plugin.id"
-        :chosen="check.chosen.length"
-        :offered="preview.items.length"
-        :mode="preview.mode"
-        :sending="check.sending"
-        :not-sent="check.notSent"
-        @apply="check.apply"
-        @skip="check.skipAll"
-      />
+    <template v-else-if="preview">
+      <Notice v-if="check.changedAgain" class="changed-again" title="The Recipe changed again while you were reading." reason="This is the new comparison." />
+      <RecipeCheckEmpty v-if="preview.items.length === 0" title="Nothing to apply" :plugin="plugin">
+        The Recipe <RecipeName :recipe="recipeNow" /> has not changed since {{ plugin.name }} last took it over, on {{ since }}. Your own changes to {{ plugin.name }} are untouched.
+      </RecipeCheckEmpty>
+      <template v-else>
+        <RecipeUpdateItems v-model:checked="check.checked" :preview="preview" :plugin-name="plugin.name" :since="since" />
+        <RecipeUpdateFoot
+          :plugin-id="plugin.id"
+          :chosen="check.chosen.length"
+          :offered="preview.items.length"
+          :mode="preview.mode"
+          :sending="check.sending"
+          :not-sent="check.notSent"
+          @apply="check.apply"
+          @skip="check.skipAll"
+        />
+      </template>
     </template>
-  </template>
+  </PageSection>
 </template>
 
 <style scoped>
 @layer components {
+  .check {
+    margin-top: 0;
+  }
+
   .changed-again {
     margin-bottom: var(--space-5);
   }

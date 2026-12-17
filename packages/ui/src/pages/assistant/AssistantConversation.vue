@@ -70,6 +70,25 @@ function sendOnEnter(event: KeyboardEvent) {
   send()
 }
 
+/** Where `field-sizing` is unknown, the field on a phone is sized from what it holds. The stylesheet caps it. */
+const sizesItself = CSS.supports('field-sizing', 'content')
+
+function fitField() {
+  if (sizesItself)
+    return
+  const field = composer.value?.querySelector('textarea')
+  if (!field)
+    return
+  field.style.height = 'auto'
+  if (window.matchMedia('(max-width: 820px)').matches)
+    field.style.height = `${field.scrollHeight}px`
+}
+
+watch(draft, async () => {
+  await nextTick()
+  fitField()
+}, { flush: 'post' })
+
 async function offer(prompt: string) {
   draft.value = prompt
   await nextTick()
@@ -139,7 +158,7 @@ defineExpose({ startOver })
       v-model="draft"
       aria-label="Message to the Assistant"
       placeholder="Ask for a Plugin, or for a change to one"
-      rows="3"
+      rows="1"
       enterkeyhint="enter"
       @keydown="sendOnEnter"
     />
@@ -225,8 +244,9 @@ defineExpose({ startOver })
     background: var(--color-paper);
   }
 
+  /* Three lines in the wide layout; the field's one row is what lets a phone start at a single line. */
   .composer :deep(.textarea) {
-    min-height: 4.5rem;
+    min-height: calc(3lh + 2 * var(--space-2) + 2px);
   }
 
   .foot {
@@ -245,9 +265,40 @@ defineExpose({ startOver })
     font-size: var(--text-sm);
   }
 
+  /* On a phone the field and Send share one row, so the composer at rest is one line high and the conversation keeps the window. */
   @media (max-width: 820px) {
     .composer {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: var(--space-2);
+      margin-top: var(--space-2);
+      padding-block: var(--space-2);
       bottom: calc(var(--bar-height) + env(safe-area-inset-bottom));
+    }
+
+    .composer :deep(.textarea) {
+      min-height: 2.75rem;
+      max-height: 9.5rem;
+      field-sizing: content;
+      resize: none;
+    }
+
+    /* The placeholder is part of what `field-sizing` measures: on one line it keeps the empty field one row high. */
+    .composer :deep(.textarea::placeholder) {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .foot {
+      display: contents;
+    }
+
+    .hint {
+      display: none;
+    }
+
+    .foot :deep(.button) {
+      min-height: 2.75rem;
     }
   }
 }
