@@ -35,7 +35,7 @@ const lineWords = computed(() => props.problem?.line == null ? '' : `Line ${prop
       <p v-if="note" class="hint">
         {{ note }}
       </p>
-      <p v-else class="hint">
+      <p v-else class="hint keys">
         <kbd>Tab</kbd> indents. <kbd>Esc</kbd> then <kbd>Tab</kbd> moves on.
       </p>
       <span class="mode">{{ MODE_LABELS[mode] }}</span>
@@ -99,6 +99,11 @@ const lineWords = computed(() => props.problem?.line == null ? '' : `Line ${prop
   }
 
   @media (pointer: coarse) {
+    /* A touch keyboard has neither Tab nor Esc. */
+    .keys {
+      display: none;
+    }
+
     .go {
       min-height: var(--hit-target);
     }
