@@ -21,7 +21,7 @@ describe('the Assistant page', () => {
       called('call-1', 'create-plugin', { kind: 'Poll', name: 'Morning weather' }, WEATHER),
       called('call-2', 'render-plugin', { id: 'weather' }, RENDERED),
       refused('call-3', 'update-plugin', { id: 'weather' }, '{\n  "statusCode": 400,\n  "code": "validation",\n  "fields": [{ "path": "refreshInterval", "message": "At least 5 minutes." }]\n}'),
-      said('Created **Morning weather** and rendered it:\n\n1. one Data Source, `forecast`\n2. a `full` Template\n\n```liquid\n<span class="value value--xxxlarge">{{ forecast.current.temperature_2m }} °C</span>\n```\n\nIt is not assigned to a Device yet.'),
+      said('Created **Morning weather** and rendered it:\n\n1. one Data Source, `forecast`\n2. a `full` Template\n\n| Field | Type | Example |\n|---|---|---|\n| `refreshInterval` | number | 15 |\n| `url` | string | https://api.open-meteo.com/v1/forecast |\n\n```liquid\n<span class="value value--xxxlarge">{{ forecast.current.temperature_2m }} °C</span>\n```\n\nIt is not assigned to a Device yet.'),
     ])
     const screen = await mountAssistant()
     await expect.element(screen.getByRole('banner').getByRole('link', { name: 'Kitchen' })).toBeVisible()

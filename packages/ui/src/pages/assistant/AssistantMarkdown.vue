@@ -83,9 +83,11 @@ const html = computed(() => renderMarkdown(props.text))
     max-width: 100%;
     overflow-x: auto;
     border-collapse: collapse;
+    overflow-wrap: normal;
   }
 
   .markdown :deep(:is(th, td)) {
+    min-width: 6ch;
     padding: var(--space-2) var(--space-3);
     border-bottom: var(--rule);
     text-align: left;

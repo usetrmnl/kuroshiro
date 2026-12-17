@@ -50,14 +50,14 @@ const hasSuggestions = computed(() => suggestions.value.length > 0)
             v-model="naming.draft.frameworkVersion"
             v-bind="control"
             :list="hasSuggestions ? versionListId : undefined"
-            :placeholder="`${TRMNL_FRAMEWORK_VERSION}, this Instance's`"
+            :placeholder="TRMNL_FRAMEWORK_VERSION"
           />
           <datalist v-if="hasSuggestions" :id="versionListId">
             <option v-for="suggestion in suggestions" :key="suggestion.version" :value="suggestion.version" :label="suggestion.label" />
           </datalist>
         </template>
         <template #hint>
-          Leave empty to follow this Instance's version. TRMNL lists its versions under
+          Leave empty to follow this Instance's version, {{ TRMNL_FRAMEWORK_VERSION }}. TRMNL lists its versions under
           <a href="https://trmnl.com/framework/releases" target="_blank" rel="noopener noreferrer">releases</a>.
         </template>
       </Field>

@@ -58,9 +58,11 @@ function commit() {
     <Checkbox :model-value="ranged" :disabled="!today" @update:model-value="setRanged">
       Only between two dates
     </Checkbox>
-    <div v-if="ranged" class="pair" role="group" aria-label="Dates">
-      <label class="end">From <DateInput v-model="firstDay" :invalid="!!problem" :aria-describedby="problem ? problemId : undefined" @commit="commit" /></label>
-      <label class="end">to <DateInput v-model="lastDay" @commit="commit" /></label>
+    <div v-if="ranged" class="range">
+      <div class="pair" role="group" aria-label="Dates">
+        <label class="end">From <DateInput v-model="firstDay" :invalid="!!problem" :aria-describedby="problem ? problemId : undefined" @commit="commit" /></label>
+        <label class="end">to <DateInput v-model="lastDay" @commit="commit" /></label>
+      </div>
     </div>
     <FieldError :id="problemId" :message="problem" />
     <p v-if="ranged && !problem" class="note">
@@ -77,18 +79,36 @@ function commit() {
     min-width: 0;
   }
 
+  .range {
+    container-type: inline-size;
+    justify-self: stretch;
+    margin-top: var(--space-1);
+  }
+
   .pair {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-3);
-    margin-top: var(--space-1);
   }
 
   .end {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  /* Too narrow for both days on one line: two lines whose fields start at the same x and share a width. */
+  @container (inline-size < 30rem) {
+    .pair {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .end {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+    }
   }
 
   .note {
