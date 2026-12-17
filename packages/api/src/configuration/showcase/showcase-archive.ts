@@ -79,7 +79,7 @@ function buildPluginEntry(plugin: ShowcasePlugin): PluginManifestEntry {
     streamLimit: null,
     frameworkVersion: null,
     webhookToken: null,
-    sourceRecipeId: plugin.sourceRecipeId,
+    sourceRecipeId: null,
     sourceRecipeSnapshot: null,
     dataSources: plugin.dataSources.map(source => ({ id: source.id, name: source.name })),
     templates: [{ id: plugin.templateId, layout: 'full' }],

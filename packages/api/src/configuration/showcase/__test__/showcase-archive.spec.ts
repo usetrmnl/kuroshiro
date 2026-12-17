@@ -73,10 +73,10 @@ describe('buildShowcaseArchiveZip', () => {
     }
   })
 
-  it('carries a Recipe-imported Plugin alongside a fetch-mode and a literal-mode Poll Plugin', () => {
+  it('carries no Plugin imported from a Recipe: the archive is written from scratch', () => {
     const zip = new AdmZip(buildShowcaseArchiveZip())
     const plugins = readJson<PluginManifestEntry[]>(zip, CONFIG_ARCHIVE_FILES.plugins)
 
-    expect(plugins.filter(plugin => plugin.sourceRecipeId !== null)).toHaveLength(1)
+    expect(plugins.filter(plugin => plugin.sourceRecipeId !== null)).toHaveLength(0)
   })
 })

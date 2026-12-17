@@ -246,6 +246,20 @@ describe('the Recipe Update Check', () => {
     expect(check.runs).toBe(2)
   })
 
+  it('draws one heavy rule under the title line when the check is refused, with no empty section', async () => {
+    fakeCheck([{ statusCode: 502, code: 'upstream-unreachable' as const, details: { reason: 'fetch failed' } }])
+    const screen = await openCheck()
+
+    await expect.element(screen.getByRole('alert')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Recipe Update Check' }).elements()).toEqual([])
+    const heavy = [...document.querySelectorAll('main *')].filter((element) => {
+      const style = getComputedStyle(element)
+      return ['Top', 'Bottom'].some(side => Number.parseFloat(style[`border${side}Width` as 'borderTopWidth']) >= 2 && style[`border${side}Style` as 'borderTopStyle'] !== 'none')
+    })
+    expect(heavy).toHaveLength(1)
+    expect(heavy[0]).toBe(screen.getByRole('alert').element().parentElement)
+  })
+
   it('lists every difference for a Plugin without a Recipe Snapshot, and saves one without applying anything', async () => {
     const twoWay = buildRecipeUpdatePreview({
       mode: 'two-way',

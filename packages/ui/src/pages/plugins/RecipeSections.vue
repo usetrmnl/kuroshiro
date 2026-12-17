@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RecipeDetail } from 'kuroshiro-shared'
+import FieldDescription from '@/patterns/FieldDescription.vue'
 import PageSection from '@/patterns/PageSection.vue'
 import RecipeAuthor from './RecipeAuthor.vue'
 import { fieldNeed } from './recipePage'
@@ -21,7 +22,7 @@ defineProps<{
       <li v-for="field in recipe.fields" :key="field.keyname">
         <strong>{{ field.name }}</strong>
         <span class="need">{{ fieldNeed(field.required) }}</span>
-        <span v-if="field.description" class="said">{{ field.description }}</span>
+        <span v-if="field.description" class="said"><FieldDescription :description="field.description" /></span>
       </li>
     </ul>
     <p v-else class="said">
