@@ -84,6 +84,15 @@ interface ScreenImage {
   served: Served
 }
 
+/**
+ * A timestamp for the `filename` a Device saves its image under. ISO 8601 with
+ * the colons replaced: a Kindle's KOReader keeps screens on FAT storage, which
+ * refuses `:` in a file name, so the download fails before it starts.
+ */
+export function fileStamp(date: Date): string {
+  return date.toISOString().replaceAll(':', '-')
+}
+
 export interface TrmnlScreenResponse {
   action?: string
   filename: string
@@ -416,7 +425,7 @@ export class DeviceDisplayService {
           renderSignal: null,
           imgUrl: outcome.imgUrl,
           served: outcome.served,
-          filename: `${record.screen.filename}_${record.generatedAt.toISOString()}`,
+          filename: `${record.screen.filename}_${fileStamp(record.generatedAt)}`,
         }
       }
 
@@ -442,7 +451,7 @@ export class DeviceDisplayService {
     const imagePath = screenImagePath(device.id, screen.id)
     if (await fileExists(imagePath)) {
       const writtenAt = await fileModifiedAt(imagePath)
-      return { imgUrl: screenImageUrl(this.configService.get<string>('api_url')!, device.id, screen.id), served: servedScreen(screen.id), filename: `${screen.filename}_${writtenAt.toISOString()}` }
+      return { imgUrl: screenImageUrl(this.configService.get<string>('api_url')!, device.id, screen.id), served: servedScreen(screen.id), filename: `${screen.filename}_${fileStamp(writtenAt)}` }
     }
     return { imgUrl: await this.fallbackImageUrl({ kind: 'noScreen' }, device), served: servedFallback('noScreen', 'noneEligible', screen.id), filename: 'noScreen.png' }
   }
@@ -577,7 +586,7 @@ export class DeviceDisplayService {
   private async resolveSleepScreenImage(device: Device): Promise<{ filename: string, imgUrl: string }> {
     if (device.sleepImageGeneratedAt && await fileExists(sleepImagePath(device.id))) {
       return {
-        filename: `sleep-image_${device.sleepImageGeneratedAt.toISOString()}`,
+        filename: `sleep-image_${fileStamp(device.sleepImageGeneratedAt)}`,
         imgUrl: sleepImageUrl(this.configService.get<string>('api_url')!, device.id),
       }
     }
@@ -606,7 +615,7 @@ export class DeviceDisplayService {
       ? { imgUrl: screenImageUrl(this.configService.get<string>('api_url')!, device.id, activeScreen.id), served: servedScreen(activeScreen.id) }
       : this.assertRendered(await this.generateScreenImage(activeRecord, device, false))
     return {
-      filename: `${activeScreen.filename}_${activeRecord.generatedAt.toISOString()}`,
+      filename: `${activeScreen.filename}_${fileStamp(activeRecord.generatedAt)}`,
       imgUrl,
       served: served.kind === 'screen' ? servedScreen(activeScreen.id, 'asleep') : served,
     }
@@ -661,7 +670,7 @@ export class DeviceDisplayService {
   }
 
   private async resolveMirrorScreen(device: Device): Promise<{ filename: string, imgUrl: string, renderedAt: undefined }> {
-    const filename = `mirror_${new Date().toISOString()}`
+    const filename = `mirror_${fileStamp(new Date())}`
     this.logger.log(`Mirroring enabled for device ${device.id}, checking for image...`)
     let imgUrl = await this.fallbackImageUrl({ kind: 'error', cause: 'mirror' }, device)
     if (await fileExists(resolveAppPath('public', 'screens', 'devices', device.id, 'mirror.png'))) {
@@ -700,7 +709,7 @@ export class DeviceDisplayService {
       this.logger.log(`Screen image for ${activeScreen.id} missing on disk, generating on demand`)
       imgUrl = this.assertRendered(await this.generateScreenImage(activeRecord, device, false)).imgUrl
     }
-    return { filename: `${activeScreen.filename}_${activeRecord.generatedAt.toISOString()}`, imgUrl, renderedAt: activeRecord.generatedAt }
+    return { filename: `${activeScreen.filename}_${fileStamp(activeRecord.generatedAt)}`, imgUrl, renderedAt: activeRecord.generatedAt }
   }
 
   private async fetchAndStoreMirrorImage(device: Device, proxyHeaders?: DisplayRequestHeadersDto): Promise<{ response: TrmnlScreenResponse, localImageUrl: string }> {

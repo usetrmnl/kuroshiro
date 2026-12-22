@@ -34,7 +34,7 @@ import { downloadImage } from '../../utils/imageUtils.js'
 import { resolveAppPath } from '../../utils/pathHelper.js'
 import { fetchPublic } from '../../utils/ssrfGuard.js'
 import { Display } from '../display.js'
-import { DeviceDisplayService } from '../display.service.js'
+import { DeviceDisplayService, fileStamp } from '../display.service.js'
 import { DisplayScreen } from '../displayScreen.js'
 
 type RecordFields = Partial<Pick<DeviceScreen, 'isActive' | 'generatedAt' | 'cachedPluginOutput' | 'renderSignal'>>
@@ -557,7 +557,7 @@ describe('deviceDisplayService', () => {
     const device = makeDevice({ ...baseDevice, apikey: 'token', id: '1', mirrorEnabled: false })
     const filename = 'file.png'
     const generatedAt = new Date()
-    const dynamicFilename = `${filename}_${generatedAt.toISOString()}`
+    const dynamicFilename = `${filename}_${fileStamp(generatedAt)}`
     const activeScreen = makeRecord({ id: 'screen1', order: 1, device, isActive: true, fetchManual: false, externalLink: null, filename, generatedAt })
     const nextScreen = makeRecord({ ...flat(activeScreen), id: 'screen2', order: 2, isActive: false })
     deviceRepo.findOneBy.mockResolvedValue(device)
@@ -1376,7 +1376,7 @@ describe('deviceDisplayService', () => {
 
       const result = await service.getCurrentImageWithoutProgressing(headers)
       expect(result).toBeInstanceOf(DisplayScreen)
-      expect(result.filename).toBe(`${activeScreen.screen.filename}_${activeScreen.generatedAt.toISOString()}`)
+      expect(result.filename).toBe(`${activeScreen.screen.filename}_${fileStamp(activeScreen.generatedAt)}`)
       expect(result.image_url).toBe(`http://api/screens/devices/1/screen1.png`)
       expect(result.rendered_at).toBe(activeScreen.generatedAt)
     })
@@ -1448,7 +1448,7 @@ describe('deviceDisplayService', () => {
       const result = await service.getCurrentImageWithoutProgressing(headers)
       expect(result.rendered_at).not.toBe(staleDate)
       expect(result.rendered_at).toBe(activeScreen.generatedAt)
-      expect(result.filename).toBe(`test.png_${activeScreen.generatedAt.toISOString()}`)
+      expect(result.filename).toBe(`test.png_${fileStamp(activeScreen.generatedAt)}`)
     })
   })
 
@@ -2097,7 +2097,7 @@ describe('deviceDisplayService', () => {
       const result = await service.getCurrentImage(headers)
 
       expect(result.image_url).toBe('http://api/screens/devices/1/screen1.png')
-      expect(result.filename).toBe(`x_${new Date('2026-08-21T00:00:00').toISOString()}`)
+      expect(result.filename).toBe(`x_${fileStamp(new Date('2026-08-21T00:00:00'))}`)
       // The screenshot never happens: honouring the signal returns before one is taken.
       expect(puppeteerPage.screenshot).not.toHaveBeenCalled()
       expect(deviceScreenRepo.update).toHaveBeenCalledWith({ id: 'record-of-screen1' }, { isActive: true, renderSignal: 'hold' })
@@ -2155,7 +2155,7 @@ describe('deviceDisplayService', () => {
 
       const result = await service.getCurrentImage(headers)
 
-      expect(result.filename).toBe(`x_${new Date('2026-08-20T00:00:00').toISOString()}`)
+      expect(result.filename).toBe(`x_${fileStamp(new Date('2026-08-20T00:00:00'))}`)
     })
 
     it('keeps the filename stable across a cache refresh that holds again', async () => {
@@ -2173,7 +2173,7 @@ describe('deviceDisplayService', () => {
       record.cachedPluginOutput = `<p>y</p><script>${HOLD_MARKER} = true</script>`
       const second = await service.getCurrentImage(headers)
 
-      expect(first.filename).toBe(`x_${new Date('2026-08-20T00:00:00').toISOString()}`)
+      expect(first.filename).toBe(`x_${fileStamp(new Date('2026-08-20T00:00:00'))}`)
       expect(second.filename).toBe(first.filename)
     })
 
@@ -2190,8 +2190,8 @@ describe('deviceDisplayService', () => {
       record.cachedPluginOutput = '<p>y</p>'
       const resumed = await service.getCurrentImage(headers)
 
-      expect(held.filename).toBe(`x_${new Date('2026-08-20T00:00:00').toISOString()}`)
-      expect(resumed.filename).toBe(`x_${new Date('2026-08-21T09:00:00').toISOString()}`)
+      expect(held.filename).toBe(`x_${fileStamp(new Date('2026-08-20T00:00:00'))}`)
+      expect(resumed.filename).toBe(`x_${fileStamp(new Date('2026-08-21T09:00:00'))}`)
       expect(deviceScreenRepo.update).toHaveBeenCalledWith({ id: 'record-of-screen1' }, expect.objectContaining({ isActive: true, renderSignal: null }))
     })
   })
@@ -2286,7 +2286,7 @@ describe('deviceDisplayService', () => {
       vi.setSystemTime(new Date('2026-08-22T23:00:00'))
       const result = await service.getCurrentImage(headers)
 
-      expect(result.filename).toBe(`sleep-image_${sleepImageGeneratedAt.toISOString()}`)
+      expect(result.filename).toBe(`sleep-image_${fileStamp(sleepImageGeneratedAt)}`)
       expect(result.image_url).toBe(`http://api/screens/devices/1/sleep-image.png`)
       expect(fallbackScreens.urlFor).not.toHaveBeenCalled()
     })
@@ -2323,7 +2323,7 @@ describe('deviceDisplayService', () => {
       vi.setSystemTime(new Date('2026-08-22T23:00:00'))
       const result = await service.getCurrentImage(headers)
 
-      expect(result.filename).toBe(`file.png_${generatedAt.toISOString()}`)
+      expect(result.filename).toBe(`file.png_${fileStamp(generatedAt)}`)
       expect(result.image_url).toBe('http://api/screens/devices/1/screen1.png')
     })
 
@@ -2359,7 +2359,7 @@ describe('deviceDisplayService', () => {
         vi.setSystemTime(new Date('2026-08-22T23:00:00'))
         const result = await service.getCurrentImageWithoutProgressing(headers)
 
-        expect(result.filename).toBe(`sleep-image_${sleepImageGeneratedAt.toISOString()}`)
+        expect(result.filename).toBe(`sleep-image_${fileStamp(sleepImageGeneratedAt)}`)
         expect(result.image_url).toBe(`http://api/screens/devices/1/sleep-image.png`)
       })
 
@@ -2385,7 +2385,7 @@ describe('deviceDisplayService', () => {
     const sleeper = makeDevice({ ...device, sleepModeEnabled: true, sleepStartTime: 22 * 3600, sleepEndTime: 6 * 3600 })
     const shown = makeRecord({ id: 'screen1', order: 1, device, isActive: true, filename: 'Calendar' })
     const next = makeRecord({ id: 'screen2', order: 2, device, filename: 'Weather' })
-    const nextFilename = 'Weather_2026-01-01T00:00:00.000Z'
+    const nextFilename = 'Weather_2026-01-01T00-00-00.000Z'
 
     const answerBase = { action: 'none', firmware_url: '', refresh_rate: 60, reset_firmware: false, special_function: 'none', temperature_profile: 'default', update_firmware: false }
     const recordBase = { lastServedAt: POLLED_AT, lastServedScreenId: null, lastServedFallback: null, lastServedReason: null, lastServedRefreshRate: 60 }
@@ -2522,7 +2522,7 @@ describe('deviceDisplayService', () => {
           deviceScreenRepo.findOne.mockResolvedValue(makeRecord(flat(shown)))
           fileExists.mockResolvedValue(true)
         },
-        answer: { ...answerBase, filename: 'Calendar_2026-01-01T00:00:00.000Z', image_url: 'http://api/screens/devices/1/screen1.png', refresh_rate: 7 * 3600 },
+        answer: { ...answerBase, filename: 'Calendar_2026-01-01T00-00-00.000Z', image_url: 'http://api/screens/devices/1/screen1.png', refresh_rate: 7 * 3600 },
         record: { ...recordBase, lastServedAt: ASLEEP_AT, lastServedKind: 'screen', lastServedScreenId: 'screen1', lastServedReason: 'asleep', lastServedImagePath: '/screens/devices/1/screen1.png', lastServedRefreshRate: 7 * 3600 },
       },
       {
