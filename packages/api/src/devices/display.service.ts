@@ -93,6 +93,17 @@ export function fileStamp(date: Date): string {
   return date.toISOString().replaceAll(':', '-')
 }
 
+/**
+ * The `filename` a Device saves a Screen's image under: the Screen's name, then
+ * its stamp. The name is free text, so each character a FAT or Windows file
+ * name refuses (and each control character) becomes `-`; the stored name is
+ * untouched. A Screen with no name keeps the `null` it was always served as.
+ */
+export function screenFilename(name: string | null | undefined, date: Date): string {
+  // eslint-disable-next-line no-control-regex
+  return `${String(name).replaceAll(/[\\/:*?"<>|\u0000-\u001F\u007F]/g, '-')}_${fileStamp(date)}`
+}
+
 export interface TrmnlScreenResponse {
   action?: string
   filename: string
@@ -425,7 +436,7 @@ export class DeviceDisplayService {
           renderSignal: null,
           imgUrl: outcome.imgUrl,
           served: outcome.served,
-          filename: `${record.screen.filename}_${fileStamp(record.generatedAt)}`,
+          filename: screenFilename(record.screen.filename, record.generatedAt),
         }
       }
 
@@ -451,7 +462,7 @@ export class DeviceDisplayService {
     const imagePath = screenImagePath(device.id, screen.id)
     if (await fileExists(imagePath)) {
       const writtenAt = await fileModifiedAt(imagePath)
-      return { imgUrl: screenImageUrl(this.configService.get<string>('api_url')!, device.id, screen.id), served: servedScreen(screen.id), filename: `${screen.filename}_${fileStamp(writtenAt)}` }
+      return { imgUrl: screenImageUrl(this.configService.get<string>('api_url')!, device.id, screen.id), served: servedScreen(screen.id), filename: screenFilename(screen.filename, writtenAt) }
     }
     return { imgUrl: await this.fallbackImageUrl({ kind: 'noScreen' }, device), served: servedFallback('noScreen', 'noneEligible', screen.id), filename: 'noScreen.png' }
   }
@@ -615,7 +626,7 @@ export class DeviceDisplayService {
       ? { imgUrl: screenImageUrl(this.configService.get<string>('api_url')!, device.id, activeScreen.id), served: servedScreen(activeScreen.id) }
       : this.assertRendered(await this.generateScreenImage(activeRecord, device, false))
     return {
-      filename: `${activeScreen.filename}_${fileStamp(activeRecord.generatedAt)}`,
+      filename: screenFilename(activeScreen.filename, activeRecord.generatedAt),
       imgUrl,
       served: served.kind === 'screen' ? servedScreen(activeScreen.id, 'asleep') : served,
     }
@@ -709,7 +720,7 @@ export class DeviceDisplayService {
       this.logger.log(`Screen image for ${activeScreen.id} missing on disk, generating on demand`)
       imgUrl = this.assertRendered(await this.generateScreenImage(activeRecord, device, false)).imgUrl
     }
-    return { filename: `${activeScreen.filename}_${fileStamp(activeRecord.generatedAt)}`, imgUrl, renderedAt: activeRecord.generatedAt }
+    return { filename: screenFilename(activeScreen.filename, activeRecord.generatedAt), imgUrl, renderedAt: activeRecord.generatedAt }
   }
 
   private async fetchAndStoreMirrorImage(device: Device, proxyHeaders?: DisplayRequestHeadersDto): Promise<{ response: TrmnlScreenResponse, localImageUrl: string }> {
