@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.27.1](https://github.com/usetrmnl/kuroshiro/compare/kuroshiro-v0.27.0...kuroshiro-v0.27.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **api:** a Plugin Screen is served under its Plugin's name, not null_&lt;timestamp&gt; ([#1914](https://github.com/usetrmnl/kuroshiro/issues/1914)) ([6c65d40](https://github.com/usetrmnl/kuroshiro/commit/6c65d40bc9d4a0dc8491005bd91ff4d4e3656cd3)), refs [#1912](https://github.com/usetrmnl/kuroshiro/issues/1912)
+* **api:** the /display filename carries no characters a Device's file system refuses, from the Screen's name ([#1913](https://github.com/usetrmnl/kuroshiro/issues/1913)) ([19641d7](https://github.com/usetrmnl/kuroshiro/commit/19641d7f1356aa2194a5c87c625e8fb0904eee9c))
+* **api:** the /display filename carries no colons ([#1909](https://github.com/usetrmnl/kuroshiro/issues/1909)) ([a8aa657](https://github.com/usetrmnl/kuroshiro/commit/a8aa65779c918342d32393bbcf0cea5b8abceba2))
+
 ## [0.27.0](https://github.com/usetrmnl/kuroshiro/compare/kuroshiro-v0.26.0...kuroshiro-v0.27.0) (2026-12-17)
 
 
