@@ -95,9 +95,9 @@ export function fileStamp(date: Date): string {
 
 /**
  * The `filename` a Device saves a Screen's image under: the Screen's name, then
- * its stamp. The name is free text, so each character a FAT or Windows file
- * name refuses (and each control character) becomes `-`; the stored name is
- * untouched. A Screen with no name keeps the `null` it was always served as.
+ * its stamp. The name is free text, so each of `\ / : * ? " < > |` and each
+ * control character becomes `-`; the stored name is untouched. A Screen with
+ * no name is still served as the text `null_<stamp>`, as it always was.
  */
 export function screenFilename(name: string | null | undefined, date: Date): string {
   // eslint-disable-next-line no-control-regex

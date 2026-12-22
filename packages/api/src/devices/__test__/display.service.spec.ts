@@ -564,6 +564,10 @@ describe('deviceDisplayService', () => {
       expect(screenFilename('a\u0000b\u001Fc\u007Fd', at)).toBe(`a-b-c-d_${fileStamp(at)}`)
     })
 
+    it('serves a Screen with no name as null, as before', () => {
+      expect(screenFilename(null, at)).toBe(`null_${fileStamp(at)}`)
+    })
+
     it('leaves a name with none of them as it was', () => {
       expect(screenFilename('Weather Berlin (1).png', at)).toBe(`Weather Berlin (1).png_${fileStamp(at)}`)
     })
