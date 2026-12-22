@@ -564,8 +564,8 @@ describe('deviceDisplayService', () => {
       expect(screenFilename('a\u0000b\u001Fc\u007Fd', at)).toBe(`a-b-c-d_${fileStamp(at)}`)
     })
 
-    it('serves a Screen with no name as null, as before', () => {
-      expect(screenFilename(null, at)).toBe(`null_${fileStamp(at)}`)
+    it.each([null, undefined, ''])('serves a Screen with no name (%j) as screen', (name) => {
+      expect(screenFilename(name, at)).toBe(`screen_${fileStamp(at)}`)
     })
 
     it('leaves a name with none of them as it was', () => {
@@ -584,6 +584,86 @@ describe('deviceDisplayService', () => {
     fileExists.mockResolvedValue(true)
     const result = await service.getCurrentImage(headers)
     expect(result.filename).toBe(`A-B-C-D-E-F-G-H-I-J-K_${fileStamp(generatedAt)}`)
+  })
+
+  describe('a Plugin Screen', () => {
+    const device = makeDevice({ ...baseDevice, apikey: 'token', id: '1', mirrorEnabled: false })
+    const generatedAt = new Date('2026-08-21T06:00:00')
+
+    function pluginRecord(overrides: Partial<Screen> & RecordFields = {}) {
+      return makeRecord({ id: 'screen1', order: 1, device, isActive: true, fetchManual: false, externalLink: null, type: 'plugin', filename: null, plugin: makePlugin({ name: 'Weather: Berlin' }), generatedAt, ...overrides })
+    }
+
+    beforeEach(() => {
+      configService.get.mockReturnValue('http://api')
+      fileExists.mockResolvedValue(true)
+      deviceRepo.findOneBy.mockResolvedValue(device)
+    })
+
+    it('is served on the Rotation under its Plugin\'s name, with the characters a Device refuses replaced', async () => {
+      const active = pluginRecord()
+      deviceScreenRepo.find.mockResolvedValue([active, makeRecord({ ...flat(active), id: 'screen2', order: 2, isActive: false })])
+
+      const result = await service.getCurrentImage(headers)
+
+      expect(result.filename).toBe(`Weather- Berlin_${fileStamp(generatedAt)}`)
+    })
+
+    it('is served on /current_screen under its Plugin\'s name', async () => {
+      deviceScreenRepo.findOne.mockResolvedValue(pluginRecord())
+
+      const result = await service.getCurrentImageWithoutProgressing(headers)
+
+      expect(result.filename).toBe(`Weather- Berlin_${fileStamp(generatedAt)}`)
+    })
+
+    it('is served while asleep under its Plugin\'s name', async () => {
+      const sleeper = makeDevice({ ...device, sleepModeEnabled: true, sleepStartTime: 22 * 3600, sleepEndTime: 6 * 3600, sleepScreenEnabled: false })
+      deviceRepo.findOneBy.mockResolvedValue(sleeper)
+      deviceScreenRepo.findOne.mockResolvedValue(pluginRecord())
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-08-22T23:00:00'))
+      try {
+        const result = await service.getCurrentImage(headers)
+        expect(result.filename).toBe(`Weather- Berlin_${fileStamp(generatedAt)}`)
+      }
+      finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('is served under its Plugin\'s name when the relation is not on the record', async () => {
+      const record = pluginRecord()
+      const loaded = record.screen
+      record.screen = { ...loaded, plugin: undefined }
+      deviceScreenRepo.findOne.mockResolvedValue(record)
+      screenRepo.findOne.mockResolvedValue(loaded)
+
+      const result = await service.getCurrentImageWithoutProgressing(headers)
+
+      expect(result.filename).toBe(`Weather- Berlin_${fileStamp(generatedAt)}`)
+    })
+
+    it('is served as screen, never null or undefined, when its Plugin did not load', async () => {
+      const record = pluginRecord()
+      record.screen = { ...record.screen, plugin: undefined }
+      deviceScreenRepo.findOne.mockResolvedValue(record)
+      screenRepo.findOne.mockResolvedValue(null)
+
+      const result = await service.getCurrentImageWithoutProgressing(headers)
+
+      expect(result.filename).toBe(`screen_${fileStamp(generatedAt)}`)
+    })
+
+    it('shares its name half with another Screen of the same Plugin, the stamp telling them apart', async () => {
+      const first = pluginRecord()
+      const second = pluginRecord({ id: 'screen2', order: 2, isActive: false, generatedAt: new Date('2026-08-21T07:00:00') })
+      deviceScreenRepo.find.mockResolvedValue([first, second])
+
+      const result = await service.getCurrentImage(headers)
+
+      expect(result.filename).toBe(`Weather- Berlin_${fileStamp(new Date('2026-08-21T07:00:00'))}`)
+    })
   })
 
   it('cycles screens and returns next screen if not mirrored', async () => {
@@ -2023,7 +2103,7 @@ describe('deviceDisplayService', () => {
           ? `<p>x</p><script>${signal === 'skip' ? SKIP_MARKER : HOLD_MARKER} = true</script>`
           : '<p>x</p>'
       const base = overrides.type === 'plugin'
-        ? { plugin: makePlugin({ id: `${overrides.id}-plugin` }), cachedPluginOutput: body, html: null }
+        ? { plugin: makePlugin({ id: `${overrides.id}-plugin`, name: overrides.filename ?? 'x' }), cachedPluginOutput: body, html: null }
         : overrides.type === 'mashup'
           ? { mashupConfiguration: makeMashupConfiguration({ id: `${overrides.id}-mashup`, slots: [makeMashupSlot({ id: `${overrides.id}-slot`, renderedMarkup: body })] }), cachedPluginOutput: body, html: null }
           : { type: 'html' as const, html: body }
@@ -2214,6 +2294,18 @@ describe('deviceDisplayService', () => {
 
       expect(first.filename).toBe(`A-B-C-D-E-F-G-H-I-J-K_${fileStamp(new Date('2026-08-20T00:00:00'))}`)
       expect(second.filename).toBe(first.filename)
+    })
+
+    it('serves a held Plugin Screen under its Plugin\'s name, not its own filename', async () => {
+      const record = renderedScreen({ id: 'screen1', order: 1, type: 'plugin', filename: null }, 'hold')
+      record.screen.plugin!.name = 'Tides'
+      primeRotation([record])
+      fileModifiedAt.mockResolvedValue(new Date('2026-08-20T00:00:00'))
+      fileExists.mockResolvedValue(true)
+
+      const result = await service.getCurrentImage(headers)
+
+      expect(result.filename).toBe(`Tides_${fileStamp(new Date('2026-08-20T00:00:00'))}`)
     })
 
     it('keeps the filename stable across a cache refresh that holds again', async () => {
@@ -2526,7 +2618,7 @@ describe('deviceDisplayService', () => {
       {
         name: 'the error Fallback Screen, for a Plugin whose cached output failed to render',
         prime: () => {
-          primeNext({ type: 'plugin', plugin: makePlugin({ id: 'p1' }), cachedPluginOutput: '<span>cached</span>' })
+          primeNext({ type: 'plugin', plugin: makePlugin({ id: 'p1', name: 'Weather' }), cachedPluginOutput: '<span>cached</span>' })
           puppeteerPage.setContent.mockRejectedValue(new Error('Render failed'))
         },
         answer: errorAnswer,
@@ -2535,7 +2627,7 @@ describe('deviceDisplayService', () => {
       {
         name: 'the error Fallback Screen, for a Plugin that failed to render on demand',
         prime: () => {
-          primeNext({ type: 'plugin', plugin: makePlugin({ id: 'p1', dataSources: [makePluginDataSource()], templates: [makePluginTemplate()] }) })
+          primeNext({ type: 'plugin', plugin: makePlugin({ id: 'p1', name: 'Weather', dataSources: [makePluginDataSource()], templates: [makePluginTemplate()] }) })
           injectPrivate(service, 'pluginTemplateContext', createPluginTemplateContextService({}, { resolveAll: vi.fn().mockRejectedValue(new Error('Fetch failed')) }))
         },
         answer: errorAnswer,

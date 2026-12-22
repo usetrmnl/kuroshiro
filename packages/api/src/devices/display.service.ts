@@ -26,6 +26,7 @@ import { nextEligibleScreen } from '../schedule/rotation.js'
 import { DeviceScreen } from '../screens/device-screen.entity.js'
 import { RENDER_FAILED, RENDER_HELD, RENDER_SKIPPED } from '../screens/render-outcome.js'
 import { screenImagePath, screenImageUrl } from '../screens/screen-image-paths.js'
+import { screenNameOf } from '../screens/screen-name.js'
 import { ownedBy, shownOwnerOf } from '../screens/screen-owner.js'
 import { gatingRenderSignalOf, rotationScreensOf } from '../screens/screen-states.js'
 import { Screen } from '../screens/screens.entity.js'
@@ -97,11 +98,11 @@ export function fileStamp(date: Date): string {
  * The `filename` a Device saves a Screen's image under: the Screen's name, then
  * its stamp. The name is free text, so each of `\ / : * ? " < > |` and each
  * control character becomes `-`; the stored name is untouched. A Screen with
- * no name is still served as the text `null_<stamp>`, as it always was.
+ * no name is served as `screen_<stamp>`, never `null_` or `undefined_`.
  */
 export function screenFilename(name: string | null | undefined, date: Date): string {
   // eslint-disable-next-line no-control-regex
-  return `${String(name).replaceAll(/[\\/:*?"<>|\u0000-\u001F\u007F]/g, '-')}_${fileStamp(date)}`
+  return `${(name || 'screen').replaceAll(/[\\/:*?"<>|\u0000-\u001F\u007F]/g, '-')}_${fileStamp(date)}`
 }
 
 export interface TrmnlScreenResponse {
@@ -436,7 +437,7 @@ export class DeviceDisplayService {
           renderSignal: null,
           imgUrl: outcome.imgUrl,
           served: outcome.served,
-          filename: screenFilename(record.screen.filename, record.generatedAt),
+          filename: await this.servedFilename(record.screen, record.generatedAt),
         }
       }
 
@@ -462,7 +463,7 @@ export class DeviceDisplayService {
     const imagePath = screenImagePath(device.id, screen.id)
     if (await fileExists(imagePath)) {
       const writtenAt = await fileModifiedAt(imagePath)
-      return { imgUrl: screenImageUrl(this.configService.get<string>('api_url')!, device.id, screen.id), served: servedScreen(screen.id), filename: screenFilename(screen.filename, writtenAt) }
+      return { imgUrl: screenImageUrl(this.configService.get<string>('api_url')!, device.id, screen.id), served: servedScreen(screen.id), filename: await this.servedFilename(screen, writtenAt) }
     }
     return { imgUrl: await this.fallbackImageUrl({ kind: 'noScreen' }, device), served: servedFallback('noScreen', 'noneEligible', screen.id), filename: 'noScreen.png' }
   }
@@ -626,7 +627,7 @@ export class DeviceDisplayService {
       ? { imgUrl: screenImageUrl(this.configService.get<string>('api_url')!, device.id, activeScreen.id), served: servedScreen(activeScreen.id) }
       : this.assertRendered(await this.generateScreenImage(activeRecord, device, false))
     return {
-      filename: screenFilename(activeScreen.filename, activeRecord.generatedAt),
+      filename: await this.servedFilename(activeScreen, activeRecord.generatedAt),
       imgUrl,
       served: served.kind === 'screen' ? servedScreen(activeScreen.id, 'asleep') : served,
     }
@@ -720,7 +721,7 @@ export class DeviceDisplayService {
       this.logger.log(`Screen image for ${activeScreen.id} missing on disk, generating on demand`)
       imgUrl = this.assertRendered(await this.generateScreenImage(activeRecord, device, false)).imgUrl
     }
-    return { filename: screenFilename(activeScreen.filename, activeRecord.generatedAt), imgUrl, renderedAt: activeRecord.generatedAt }
+    return { filename: await this.servedFilename(activeScreen, activeRecord.generatedAt), imgUrl, renderedAt: activeRecord.generatedAt }
   }
 
   private async fetchAndStoreMirrorImage(device: Device, proxyHeaders?: DisplayRequestHeadersDto): Promise<{ response: TrmnlScreenResponse, localImageUrl: string }> {
@@ -790,9 +791,14 @@ export class DeviceDisplayService {
   /** A plugin-type Screen goes by its Plugin's name; every other Screen carries its own. */
   private async nameOf(screen: Screen): Promise<string | null> {
     if (screen.type !== 'plugin')
-      return screen.filename ?? null
-    const withPlugin = await this.screenRepository.findOne({ where: { id: screen.id }, relations: { plugin: true } })
-    return withPlugin?.plugin?.name ?? screen.filename ?? null
+      return screenNameOf(screen) || null
+    const plugin = screen.plugin ?? (await this.screenRepository.findOne({ where: { id: screen.id }, relations: { plugin: true } }))?.plugin
+    return plugin?.name ?? screen.filename ?? null
+  }
+
+  /** The `filename` a Device is served for a Screen: its name (see {@link screenFilename}) and the stamp of the image. */
+  private async servedFilename(screen: Screen, date: Date): Promise<string> {
+    return screenFilename(await this.nameOf(screen), date)
   }
 
   private async renderPluginOrHtmlScreen(record: DeviceScreen, device: Device, honorRenderSignal: boolean): Promise<RenderOutcome> {
