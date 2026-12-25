@@ -470,3 +470,5 @@ Bug reports, ideas, questions and pull requests are all welcome. Before you jump
 <a href="https://github.com/usetrmnl/kuroshiro/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=usetrmnl/kuroshiro" />
 </a>
+
+Created and maintained by [Janis Walliser (PhyberApex)](https://phyberapex.de).
