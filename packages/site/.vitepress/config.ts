@@ -67,7 +67,7 @@ export default defineConfig({
     search: { provider: 'local' },
     footer: {
       message: 'Released under the MIT License.',
-      copyright: 'Copyright © PhyberApex',
+      copyright: 'Copyright © <a href="https://phyberapex.de">PhyberApex</a>',
     },
   },
 })
