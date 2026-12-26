@@ -11,6 +11,7 @@ const { fsMock, puppeteerPage, puppeteerLaunch, convertToPng } = vi.hoisted(() =
     setContent: vi.fn(),
     screenshot: vi.fn(),
     evaluate: vi.fn(),
+    waitForNetworkIdle: vi.fn(),
     close: vi.fn(),
     setRequestInterception: vi.fn(),
     on: vi.fn(),
@@ -38,6 +39,7 @@ describe('renderHtmlToPng', () => {
     puppeteerPage.setContent.mockResolvedValue(undefined)
     puppeteerPage.screenshot.mockResolvedValue(new Uint8Array())
     puppeteerPage.evaluate.mockResolvedValue({ skip: false, hold: false })
+    puppeteerPage.waitForNetworkIdle.mockResolvedValue(undefined)
     puppeteerLaunch.mockResolvedValue({ newPage: vi.fn().mockResolvedValue(puppeteerPage), close: vi.fn(), connected: true })
   })
 
@@ -129,6 +131,14 @@ describe('renderHtmlToPng', () => {
     await renderHtmlToPng('<html></html>', TARGET, '/out/screen.png', logger, {}, { honorRenderSignal: true })
 
     expect(puppeteerPage.close).toHaveBeenCalledOnce()
+  })
+
+  it('screenshots a page whose network never goes idle', async () => {
+    puppeteerPage.waitForNetworkIdle.mockRejectedValue(new Error('Timed out'))
+
+    await renderHtmlToPng('<html></html>', TARGET, '/out/screen.png', logger)
+
+    expect(puppeteerPage.screenshot).toHaveBeenCalledOnce()
   })
 
   it('closes the page when the render throws', async () => {

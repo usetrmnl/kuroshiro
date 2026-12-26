@@ -59,6 +59,7 @@ const { fileExists, fileModifiedAt, puppeteerPage, puppeteerLaunch } = vi.hoiste
   puppeteerPage: {
     setViewport: vi.fn(),
     setContent: vi.fn(),
+    waitForNetworkIdle: vi.fn(),
     screenshot: vi.fn(),
     evaluate: vi.fn(),
     close: vi.fn(),
@@ -102,6 +103,7 @@ function primePuppeteer() {
   puppeteerPage.close.mockResolvedValue(undefined)
   puppeteerPage.setViewport.mockResolvedValue(undefined)
   puppeteerPage.setContent.mockResolvedValue(undefined)
+  puppeteerPage.waitForNetworkIdle.mockResolvedValue(undefined)
   puppeteerPage.screenshot.mockResolvedValue(new Uint8Array())
   // No real browser runs, so the flags read back are faked from the HTML just handed to `setContent`.
   puppeteerPage.evaluate.mockImplementation(() => {

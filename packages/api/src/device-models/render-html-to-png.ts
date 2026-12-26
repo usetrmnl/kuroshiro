@@ -18,9 +18,12 @@ export interface RenderHtmlToPngOptions {
   honorRenderSignal?: boolean
 }
 
+/** How long a screenshot waits for the requests a page's own scripts make after `load`. */
+const NETWORK_IDLE_TIMEOUT_MS = 5_000
+
 /**
- * TRMNL's own pair of JS flags, read at the page's `load` event, the moment
- * the screenshot is taken: `window.TRMNL_SKIP_DISPLAY` raises `skip`,
+ * TRMNL's own pair of JS flags, read at the page's `load` event, before the
+ * screenshot is taken: `window.TRMNL_SKIP_DISPLAY` raises `skip`,
  * `window.TRMNL_SKIP_SCREEN_GENERATION` raises `hold`. `skip` wins when a
  * page sets both (ADR-0031).
  */
@@ -72,6 +75,8 @@ export async function renderHtmlToPng(html: string, target: DeviceRenderTarget, 
       if (renderSignal && options.honorRenderSignal)
         return renderSignal
 
+      // `load` does not cover what scripts request afterwards, such as an image they add. A page still busy is drawn as it is.
+      await page.waitForNetworkIdle({ timeout: NETWORK_IDLE_TIMEOUT_MS }).catch(() => {})
       const image: Uint8Array = await page.screenshot()
 
       await fs.promises.mkdir(path.dirname(outputPath), { recursive: true })
